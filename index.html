@@ -79,7 +79,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid va
 <details class="gap"><summary>手入力で解いた数を足す</summary>
 <p class="s">手で入力した分は、解いた数(間違いも含む)を足すと正答率が出ます。写真から保存した分は自動で数えます。</p>
 <form id="solved" class="row"><div class="grow"><label for="sv-cat">文法項目</label><select id="sv-cat"></select></div><div class="grow"><label for="sv-n">解いた問題数</label><input id="sv-n" type="number" min="1" max="1000" inputmode="numeric" required></div><button style="align-self:end">足す</button></form>
-</details><details><summary>裏で残している間違いの記録</summary><div id="hist"></div></details>
+</details><details id="misses"><summary>間違えた問題の一覧<span id="histn"></span></summary><div id="hist"></div></details>
 </section>
 <section id="v-words" hidden>
 <h1>単語ストック</h1><div id="wtop"></div>
@@ -314,7 +314,9 @@ const NAME={'語の形を選ぶ':'品詞・語形を選ぶ問題','意味の合�
 const active=()=>X.trends.filter(t=>!t.cleared).sort((a,b)=>(b.state==='sure')-(a.state==='sure')||b.n-a.n);
 const need=t=>t.state==='sure'?4:2, size=t=>t.state==='sure'?5:2;
 const prog=t=>`<div class="prog"><span aria-hidden="true">${Array.from({length:need(t)},(_,i)=>`<i class="${i<t.streak?'on':''}"></i>`).join('')}</span>あと${need(t)-t.streak}問続けて正解すれば${t.state==='sure'?'クリア':'、心配ありません'}</div>`;
-const trendCard=(t,top)=>`<div class="${top?'hero':'card'}"><p class="tag">${t.state==='sure'?'くり返している間違い方':'まだ可能性の段階'}</p>${top?`<h1>${esc(t.t)}</h1>`:`<h2>${esc(t.t)}</h2>`}<p>${esc(t.cause)}</p>${t.ex?`<p class="ex">${esc(t.ex)}</p>`:''}<p class="s">${esc(t.ev)}</p>${prog(t)}<div class="row"><button class="${top?'pri':''}" data-a="trend" data-id="${esc(t.id)}">${t.state==='sure'?'この傾向を5問練習する':'2問で確かめる'}</button>${t.state==='sure'?'':`<button data-a="trend5" data-id="${esc(t.id)}">5問練習する</button>`}</div></div>`;
+const fromLine=q=>{const m=q.src==='テキスト'&&X.misses.find(m=>m.no===q.no&&Math.round(m.sec||0)===q.sec);return `<div class="li"><div><b>${q.no?'問'+esc(q.no):esc(q.src)}</b>　${esc(q.sub)}<div class="s">${q.ok===1?'正解したが、迷った可能性':q.ok===0?(m&&m.mine?esc(m.mine)+' と答えて正解は '+esc(m.correct):'不正解'):'あやふやな正解'}${q.sec?'、'+q.sec+'秒':''}　${md(q.at)}</div></div></div>`};
+const seen=new Set();$('v-home').addEventListener('toggle',e=>{const k=e.target.dataset.from;if(k)e.target.open?seen.add(k):seen.delete(k)},true);
+const trendCard=(t,top)=>`<div class="${top?'hero':'card'}"><p class="tag">${t.state==='sure'?'くり返している間違い方':'まだ可能性の段階'}</p>${top?`<h1>${esc(t.t)}</h1>`:`<h2>${esc(t.t)}</h2>`}<p>${esc(t.cause)}</p>${t.ex?`<p class="ex">${esc(t.ex)}</p>`:''}<p class="s">${esc(t.ev)}</p>${t.from?.length?`<details data-from="${esc(t.id)}" ${seen.has(t.id)?'open':''} style="margin-bottom:12px"><summary>もとになった${t.from.length}問を見る</summary>${t.from.map(fromLine).join('')}</details>`:''}${prog(t)}<div class="row"><button class="${top?'pri':''}" data-a="trend" data-id="${esc(t.id)}">${t.state==='sure'?'この傾向を5問練習する':'2問で確かめる'}</button>${t.state==='sure'?'':`<button data-a="trend5" data-id="${esc(t.id)}">5問練習する</button>`}</div></div>`;
 function drawHome(){const T=active(),qs=allQs(),n=qs.length,ng=qs.filter(q=>q.ok===0).length,due=dueWords().length,stale=n>0&&(!advice?.qs||advice.qs!==n),sec=qs.filter(q=>q.sec),avg=sec.length?Math.round(sec.reduce((a,q)=>a+q.sec,0)/sec.length):0;
   const err=anaErr?`<div class="card"><b class="need">分析が終わっていません</b><p style="margin:4px 0 0">${esc(anaErr)} 記録は保存できています。もう一度押してください。</p></div>`:'';
   const btn=`<button class="${T.length?'':'pri'}" data-a="advise">${advice?.qs?'傾向を分析し直す':'傾向を分析する'}</button>`;
@@ -324,7 +326,7 @@ function drawHome(){const T=active(),qs=allQs(),n=qs.length,ng=qs.filter(q=>q.ok
   $('v-home').innerHTML=`${err}${lead}${due?`<div class="li" style="margin-bottom:8px"><div>今日復習する単語が<b>${due}語</b>あります</div><button data-a="drill">復習する</button></div>`:''}
 <div class="two gap"><div>${T.length>1?`<h2>ほかの傾向</h2>${T.slice(1,4).map(t=>trendCard(t)).join('')}`:''}${advice?.good&&n?`<h2>得意なところ</h2><p>${esc(advice.good)}</p>`:''}${n&&(T.length||!stale)?`<p class="s">${stale?'まだ分析に入れていない記録があります。':md(advice.at)+'に'+({complex:'最上位の',default:'標準の',quick:'軽量の'}[advice.tier]||'')+'AIモデルで分析しました。記録を保存すると自動で更新します。'}</p>${btn}`:''}
 ${ty.length?`<h2 class="gap">問題のタイプ別の正答率</h2>${chart(ty)}`:''}${cl.length?`<h2 class="gap">ヒントの位置別の正答率</h2>${chart(cl)}`:''}</div>
-<div><h2>文法項目ごとの正答率</h2>${n?`<p class="s">${n}問中${n-ng}問正解${avg?`、1問平均${avg}秒(目安20秒)`:''}</p>`:''}${chart(byCat(),'記録すると、ここに項目ごとの正答率が出ます。')}</div></div>`}
+<div><h2>文法項目ごとの正答率</h2>${n?`<p class="s">${n}問中${n-ng}問正解${avg?`、1問平均${avg}秒(目安20秒)`:''}</p>`:''}${X.misses.length?`<button data-a="misses" style="margin-bottom:8px">間違えた${X.misses.length}問を見る</button>`:''}${chart(byCat(),'記録すると、ここに項目ごとの正答率が出ます。')}</div></div>`}
 async function analyze(fresh){if(!canSave())return;
   const solved=fresh?[fresh.doc,...X.solved.filter(s=>s.id!==fresh.doc.id)]:X.solved,qs=allQs(solved),n=qs.length;if(!n)return;
   const T=active(),done=X.trends.filter(t=>t.cleared).slice(0,10),G=f=>group(qs,f).map(g=>[g.k,g.n,g.ng,g.avg]);
@@ -334,8 +336,8 @@ async function analyze(fresh){if(!canSave())return;
 文法項目: ${JSON.stringify(G(q=>q.sub))}
 問題のタイプ: ${JSON.stringify(G(q=>nm(q.type)))}
 ヒントの位置: ${JSON.stringify(G(q=>nm(q.clue)))}
-問題ごとの記録(新しい順) [項目,問題のタイプ,ヒントの位置,結果,秒,他の受験者の正答率%,取り違え,正解の根拠,出どころ]
-${JSON.stringify(qs.slice(0,250).map(q=>[q.sub,nm(q.type),nm(q.clue),q.ok===1?'正解':q.ok===0?'不正解':'あやふやな正解',Math.round(q.sec||0),q.rate||'',q.mix||'',q.key||'',q.src]))}
+問題ごとの記録(新しい順) [行番号,項目,問題のタイプ,ヒントの位置,結果,秒,他の受験者の正答率%,取り違え,正解の根拠,出どころ]
+${JSON.stringify(qs.slice(0,250).map((q,i)=>[i,q.sub,nm(q.type),nm(q.clue),q.ok===1?'正解':q.ok===0?'不正解':'あやふやな正解',Math.round(q.sec||0),q.rate||'',q.mix||'',q.key||'',q.src]))}
 今回間違えた問題の選択肢: ${JSON.stringify((fresh?.wrong||[]).map(m=>({選択肢:m.ch,選んだ答え:m.mine,正解:m.correct,項目:m.sub})))}
 いま練習中の傾向: ${JSON.stringify(T.map((t,i)=>({id:'t'+i,傾向:t.t,原因:t.cause})))}
 最近クリアした傾向: ${JSON.stringify(done.map(t=>t.t))}
@@ -356,21 +358,21 @@ ${JSON.stringify(qs.slice(0,250).map(q=>[q.sub,nm(q.type),nm(q.clue),q.ok===1?'�
 悪い例: 「前置詞と接続詞の後続形の判別不全」「不正解2問(正答率61%と64%)。1問は48秒で本人平均の2.4倍。」
 良い例: t「前置詞と接続詞を、意味だけで選んでいる」 cause「訳すとどちらも合いそうに見えるときに、後ろの形を確かめずに選んでいるようです。」 ex「despite the rain(後ろは名詞) / although it rained(後ろは主語と動詞)」 ev「間違えた4問のうち2問がこの形でした。どちらも、ほかの受験者の6割以上が正解しています。」 how「1. 空所の後ろを見る。\\n2. 名詞だけなら前置詞、主語と動詞があれば接続詞を選ぶ。\\n3. 最後に意味を確かめる。」
 答え方: 1行に1つのJSONオブジェクトだけを書く。前置き、配列、コードブロックは付けない。文字列の中で " は使わず、引用には「」を使う。改行は\\nと書く。
-{"id":"練習中のidか空","t":"見出し。何をどう間違えやすいか、30字くらいまで","cause":"なぜ間違えるのか。1〜2文","ex":"違いが一目でわかる短い英語の対比と日本語の説明。自作し、記録にある語は使わない","ev":"そう考えた理由。1〜2文","n":根拠の問題数,"how":"見分け方。2〜3段階、1段階1文","make":"この傾向だけを鍛える問題の作り方。空所の前後の形、正解と誤答の選択肢の組み合わせを具体的に(出題者向けなので硬くてよい)","subs":["分類の名前を1〜4個"]}
+{"id":"練習中のidか空","t":"見出し。何をどう間違えやすいか、30字くらいまで","cause":"なぜ間違えるのか。1〜2文","ex":"違いが一目でわかる短い英語の対比と日本語の説明。自作し、記録にある語は使わない","ev":"そう考えた理由。1〜2文","n":根拠の問題数,"rows":[根拠にした問題の行番号をすべて],"how":"見分け方。2〜3段階、1段階1文","make":"この傾向だけを鍛える問題の作り方。空所の前後の形、正解と誤答の選択肢の組み合わせを具体的に(出題者向けなので硬くてよい)","subs":["分類の名前を1〜4個"]}
 {"drop":"id"}
 {"good":"得意な所を件数つきで1〜2文。無ければ空"} を最後に必ず1行`,{lines:true,tier:'complex',progress:()=>'分析を書いています…'});
   const tier=lastTier,got=parseLines(raw);anaErr=got.length?'':lastErr==='cancelled'?'分析を中止しました。':(ERR[lastErr]||'AIの分析を受け取れませんでした。')+' (原因: '+(lastErr||(raw?'形式違い':'応答なし'))+')';
   if(got.length){const S=(v,l)=>String(v||'').slice(0,l),old=id=>T[/^t\d+$/.test(id)?+id.slice(1):-1];let k=0;
     for(const x of got){if(x.drop){const t=old(x.drop);if(t)await write(list('trends').doc(t.id),'delete');continue}
       const subs=(Array.isArray(x.subs)?x.subs:[]).filter(s=>SUBCAT[s]&&s!=='その他').slice(0,4);if(!x.t||!x.how||!x.make||!(x.n>=2)||!subs.length||k>=3)continue;k++;
-      const t=old(x.id),o={t:S(x.t,60),cause:S(x.cause,200),ex:S(x.ex,200),ev:S(x.ev,200),n:Math.floor(x.n),how:S(x.how,300),make:S(x.make,400),subs};
+      const t=old(x.id),o={t:S(x.t,60),cause:S(x.cause,200),ex:S(x.ex,200),ev:S(x.ev,200),n:Math.floor(x.n),how:S(x.how,300),make:S(x.make,400),subs,from:[...new Set(Array.isArray(x.rows)?x.rows:[])].filter(i=>Number.isInteger(i)&&i<250&&qs[i]).slice(0,12).map(i=>{const q=qs[i];return{no:q.no||'',sub:q.sub,ok:q.ok,sec:Math.round(q.sec||0),src:q.src,at:q.at}})};
       if(t)await write(list('trends').doc(t.id),'update',{...o,state:t.state==='sure'||o.n>=5?'sure':'maybe'});
       else await write(list('trends').doc(),'set',{...o,state:o.n>=5?'sure':'maybe',streak:0,cleared:0,at:Date.now()})}
     await write(own('advice'),'set',{at:Date.now(),good:S(got.find(x=>typeof x.good==='string')?.good,150),qs:n,tier})}
   drawHome()}
 // one JSON object per line, so a single broken line does not lose the rest
 function parseLines(t){const out=[];for(const l of String(t||'').split('\n')){const a=l.indexOf('{'),b=l.lastIndexOf('}');if(a<0||b<a)continue;try{const x=JSON.parse(l.slice(a,b+1));if(x&&typeof x==='object')out.push(x)}catch{}}return out}
-function drawHist(){$('hist').innerHTML=X.misses.slice(0,100).map(m=>`<div class="li"><div><b>${m.no?'問'+esc(m.no):'番号なし'}</b>　${esc(m.sub)}<div class="s">${md(m.at)}　${m.unsure?'あやふやな正解 '+esc(m.correct):(m.mine?esc(m.mine)+' と答えて':'')+'正解は '+esc(m.correct)}</div></div><button data-a="editm" data-id="${esc(m.id)}">直す</button><button data-a="del" data-l="misses" data-id="${esc(m.id)}">削除</button></div>`).join('')||'<p class="s">まだ記録がありません。</p>';if(X.misses.length>100)$('hist').insertAdjacentHTML('beforeend','<p class="s">新しい100問を表示しています。分析には全部使います。</p>')}
+function drawHist(){$('histn').textContent=X.misses.length?'('+X.misses.length+'問)':'';$('hist').innerHTML=X.misses.slice(0,100).map(m=>`<div class="li"><div><b>${m.no?'問'+esc(m.no):'番号なし'}</b>　${esc(m.sub)}<div class="s">${md(m.at)}　${m.unsure?'あやふやな正解 '+esc(m.correct):(m.mine?esc(m.mine)+' と答えて':'')+'正解は '+esc(m.correct)}</div></div><button data-a="editm" data-id="${esc(m.id)}">直す</button><button data-a="del" data-l="misses" data-id="${esc(m.id)}">削除</button></div>`).join('')||'<p class="s">まだ記録がありません。</p>';if(X.misses.length>100)$('hist').insertAdjacentHTML('beforeend','<p class="s">新しい100問を表示しています。分析には全部使います。</p>')}
 
 // ---------- practice
 let what='auto';
@@ -442,6 +444,7 @@ const ACT={
   stop:()=>{ctl?.abort();ctl=null;$('busy').hidden=true},
   sideok:()=>{unsureSide=false;drawDrafts()},
   sideswap:()=>{for(const a of results)if(a.mine&&!a.correct){for(const d of drafts)if(d.no===a.no&&!d.mineMe&&d.mine===a.mine)d.mine='';a.correct=a.mine;a.mine=''}unsureSide=false;applyAnswers();keep();drawDrafts()},
+  misses:()=>{go('record');$('misses').open=true;$('misses').scrollIntoView({behavior:glide()})},
   openc:b=>{const d=drafts.find(x=>x.k===b.dataset.k);if(!d)return;d.open=!(d.open||!d.correct);drawDrafts();$(d.k).querySelector('[data-a=openc]').focus({preventScroll:true})},
   orphans:()=>{for(const a of orphans())if(missed(a))drafts.push({k:'d'+Math.random().toString(36).slice(2),no:a.no,mine:a.mine,correct:a.correct,sec:a.sec,cat:'その他',sub:'その他',mix:'',open:true,on:true});keep();drawDrafts()},
   readmore:()=>ctl?toast('いま別の処理をしています。'):readPhotos(), skiprest:()=>{rest=[];drawDrafts()},
