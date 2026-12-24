@@ -21,10 +21,11 @@ TOEIC Part 5の解答記録から間違え方の傾向を分析し、その傾�
 - `tests/unread.js`: 自分の答えが読めなかった時の入力の確認。`node tests/unread.js`
 - `tests/chat.js`: 分析について質問するチャットの確認。`node tests/chat.js`
 - `tests/again.js`: 前の版の記録と、同じ解答画面の読み直しの確認。`node tests/again.js`
+- `tests/miss.js`: 間違いの一覧と1問のページの確認。`node tests/miss.js`
 - `tests/results.js`: アプリの解答一覧との突き合わせの確認。`node tests/results.js`
 
 写真の読み取り・出題には `sample`(images)、保存には `db` と `user` を使うため、このファイルを単体で開いても画面が表示されるだけです。
-問題集の写真と問題文は保存しません。学習記録もこのリポジトリには入りません。
+問題集の写真は保存しません。問題文は、間違えた問題だけを、見直せるように本人専用の保存先に残します。学習記録もこのリポジトリには入りません。
 
 ## 今後
 1. 長文読解(Part 7)と読む速さの記録
