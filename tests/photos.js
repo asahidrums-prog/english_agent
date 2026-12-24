@@ -1,6 +1,6 @@
 // 複数枚の読み取り: 分割、解答ページとの突き合わせ、途中失敗からの再開
 const {chromium}=require('playwright'),assert=require('assert');
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>{throw e});
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});p.on('pageerror',e=>{throw e});
 await p.addInitScript(()=>{window.calls=[];const sample=()=>{};sample.limits=async()=>({images:{maxCount:4}});
 sample.json=async(_,o)=>{const k=calls.push(o.images.length);if(k===2)throw{code:'rate_limited'};
 const q=(no,ch,mine)=>({no,ch,mine,correct:'B',from:'ai',cat:'品詞',sub:'副詞を入れる',mix:''});

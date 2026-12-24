@@ -11,7 +11,7 @@ if(p.includes('答えを知らない'))return JSON.parse(p.split('\n')[1]).map(q
 if(p.includes('新しい短文'))return Array.from({length:12},(_,i)=>({i,q:'The manager _____ reviewed the quarterly report before the meeting.',c:['right','w1','w2','w3'],a:0,w:['正','誤1','誤2','誤3'],ja:'訳文',tip:'空所の後ろは動詞'}));
 return{head:'癖',points:[{t:'副詞',body:'本文'}]}};
 window.claude={use:async n=>({db:{doc,collection:coll},user:{id:async()=>'u1'},sample})[n]||null}};
-(async()=>{const b=await chromium.launch();const x=await b.newContext({viewport:{width:390,height:844}});const p=await x.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()=='error'&&!/ERR_/.test(m.text())&&console.log('C',m.text()));
+(async()=>{const b=await chromium.launch();const x=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});const p=await x.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()=='error'&&!/ERR_/.test(m.text())&&console.log('C',m.text()));
 await p.addInitScript(mock);await p.goto('file://'+require('path').resolve(__dirname,'../index.html')+'');await p.waitForTimeout(300);await p.screenshot({path:S+'a.png',fullPage:true});
 await p.click('nav a[href="#record"]');await p.setInputFiles('#photo',{name:'a.png',mimeType:'image/png',buffer:Buffer.from('x')});await p.waitForSelector('.card');
 await p.check('#cand-0',{force:true});await p.click('[data-a=savedrafts]');console.log('no reason ->',await p.textContent('#toast'));
