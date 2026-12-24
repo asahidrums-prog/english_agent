@@ -44,6 +44,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:700;paddi
 .pick input:checked+span{background:var(--lead);color:var(--onlead);border-color:var(--lead)}
 .pick input:focus-visible+span{outline:3px solid var(--form);outline-offset:2px}
 .need{color:var(--form);font-weight:700}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}summary::before{content:'＋';margin-right:8px}[open]>summary::before{content:'－'}details .card:last-child{margin-bottom:0}
 .li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.li>div{flex:1}.li b{overflow-wrap:anywhere}
 .li button{padding:6px 12px;font-size:14px;flex:none}
 .bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;padding:7px 0;font-size:15px}
@@ -152,7 +153,7 @@ const readBatch=(fs,say)=>ask(say,`写真はTOEIC Part 5の問題集のページ
 - ch: 選択肢4つ(A〜Dの順)
 - mine: 学習者が選んだ答え。丸やチェックなどの書き込みがはっきり見える時だけA〜D、見えなければnull。推測しない。
 - correct: 正解A〜D。from: 正解がページに印刷されているか赤字などで書いてあれば"page"、自分で解いたなら"ai"
-- marked: ×印など、間違えた印や迷った印があればtrue
+- marked: 間違いを示す×印があればtrue。△や?など迷った印はfalse
 - cat, sub: 下の分類からそのままの文字で選ぶ
 - mix: mineが不正解の時、何と何を取り違えたか(例「形容詞と副詞」)。15字以内。それ以外は""
 また、words に、ページの英文に出るTOEIC頻出語のうち中級者が知らなそうな語を原形で最大10個挙げてください。
@@ -162,13 +163,15 @@ ${taxonomy()}
 JSONだけを返す: {"answers":[{"no":12,"correct":"B"}],"items":[{"no":12,"ch":["..","..","..",".."],"mine":"A","correct":"B","from":"page","marked":false,"cat":"品詞","sub":"副詞を入れる","mix":""}],"words":["reimburse"]}
 問題文は返さないでください。問題が読めなければitemsは空にしてください。`,{images:fs,progress:t=>say+' '+(t.match(/"mine"/g)||[]).length+'問'});
 const L=v=>typeof v==='string'&&v.length===1&&LT.includes(v)?v:'';
-function applyAnswers(answers){for(const a of answers){const m=drafts.filter(d=>d.ocr&&d.no&&d.no===a.no);if(m.length!==1||m[0].from!=='ai')continue;const d=m[0];d.correct=a.correct;d.from='page';if(d.mine)d.on=d.marked||d.mine!==d.correct}}
+function applyAnswers(answers){for(const a of answers){const m=drafts.filter(d=>d.ocr&&d.no&&d.no===a.no);if(m.length!==1||m[0].from!=='ai')continue;const d=m[0];d.correct=a.correct;d.from='page';if(!d.touched)d.on=auto(d)}}
+const right=d=>!!d.mine&&d.mine===d.correct, auto=d=>d.mine&&d.correct?d.mine!==d.correct:!!d.marked; // correct answers are recorded only when the person picks them
+const onLabel=d=>right(d)?'あやふやだったので記録する':'間違いとして記録する';
 function take(r,answers){let n=0;
   for(const a of Array.isArray(r.answers)?r.answers:[])if(a?.no!=null&&L(a.correct))answers.push({no:String(a.no),correct:a.correct});
   for(const q of Array.isArray(r.items)?r.items:[]){if(!q)continue;const cat=catOf(q.cat),mine=L(q.mine),correct=L(q.correct),no=String(q.no??''),ch=Array.isArray(q.ch)?q.ch.map(String).slice(0,4):[];
     if(no&&drafts.some(d=>d.ocr&&d.no===no&&d.ch?.join()===ch.join()))continue; // same page photographed twice
     n++;
-    drafts.push({k:'d'+Math.random().toString(36).slice(2),ocr:true,no,ch,marked:!!q.marked,mine,correct,from:q.from==='page'?'page':'ai',cat,sub:subOf(cat,q.sub),mix:String(q.mix||''),reason:'',on:!!q.marked||(!!mine&&!!correct&&mine!==correct)})}
+    drafts.push({k:'d'+Math.random().toString(36).slice(2),ocr:true,no,ch,marked:!!q.marked,mine,correct,from:q.from==='page'?'page':'ai',cat,sub:subOf(cat,q.sub),mix:String(q.mix||''),reason:'',on:auto({mine,correct,marked:q.marked})})}
   for(const w of Array.isArray(r.words)?r.words:[]){const en=String(w).trim();if(en&&!cands.some(c=>c.en===en)&&!X.words.some(x=>x.id===wid(en)))cands.push({en,on:false})}
   return n}
 
@@ -176,18 +179,22 @@ const radios=(k,f,vals,cur,cls)=>`<div class="pick ${cls||''}">${vals.map((v,i)=
 const opts=(a,c)=>a.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('');
 function card(d){const seen=X.misses.filter(m=>m.no&&m.no===d.no&&m.id!==d.id).length;
 return `<div class="card" id="${d.k}"><div class="row"><div style="width:7em"><label for="${d.k}-no">問題番号</label><input id="${d.k}-no" data-k="${d.k}" data-f="no" inputmode="numeric" value="${esc(d.no)}"></div>
-<div class="pick" style="align-self:end"><label><input type="checkbox" id="${d.k}-on" data-k="${d.k}" data-f="on" ${d.on?'checked':''}><span>間違い・あやふやとして記録</span></label></div><button data-a="drop" data-k="${d.k}" style="align-self:end">外す</button></div>
-${d.ch?.length?`<p class="s" style="margin:8px 0 0">${d.ch.map((c,i)=>LT[i]+' '+esc(c)).join('　')}</p>`:''}${seen?`<p class="need" style="margin:8px 0 0">この番号は前にも${seen}回記録しています</p>`:''}
+<div class="pick" style="align-self:end"><label><input type="checkbox" id="${d.k}-on" data-k="${d.k}" data-f="on" ${d.on?'checked':''}><span>${onLabel(d)}</span></label></div><button data-a="drop" data-k="${d.k}" style="align-self:end">外す</button></div>
+${d.ch?.length?`<p class="s" style="margin:8px 0 0">${d.ch.map((c,i)=>LT[i]+' '+esc(c)).join('　')}</p>`:''}${d.ocr&&!d.mine?'<p class="need" style="margin:8px 0 0">自分の答えを読み取れませんでした。間違えた問題なら記録してください。</p>':''}${seen?`<p class="need" style="margin:8px 0 0">この番号は前にも${seen}回記録しています</p>`:''}
 <div class="body" ${d.on?'':'hidden'}><div class="f"><fieldset><legend>自分の答え</legend>${radios(d.k,'mine',[...LT],d.mine,'abcd')}</fieldset><fieldset><legend>正解${d.ocr&&d.from==='ai'?' <span class="need">AIの推定。解答で確認</span>':''}</legend>${radios(d.k,'correct',[...LT],d.correct,'abcd')}</fieldset>
 <div><label for="${d.k}-cat">文法項目</label><select id="${d.k}-cat" data-k="${d.k}" data-f="cat">${opts(CN,d.cat)}</select></div><div><label for="${d.k}-sub">くわしい分類</label><select id="${d.k}-sub" data-k="${d.k}" data-f="sub">${opts(CATS[d.cat],d.sub)}</select></div></div>
 <fieldset style="margin-top:12px"><legend>理由</legend>${radios(d.k,'reason',REASONS,d.reason)}</fieldset>
 <div style="margin-top:12px"><label for="${d.k}-mix">取り違えたもの(任意)</label><input id="${d.k}-mix" data-k="${d.k}" data-f="mix" value="${esc(d.mix)}" placeholder="形容詞と副詞"></div></div></div>`}
-function drawDrafts(){$('drafts').innerHTML=(rest.length&&!ctl?`<div class="card gap"><p>まだ読んでいない写真が${rest.length}枚あります。</p><div class="row"><button class="pri" data-a="readmore">残りを読み取る</button><button data-a="skiprest">読まずに終える</button></div></div>`:'')+(!drafts.length&&!cands.length?'':`<h2 class="gap">内容を確認して保存</h2><p class="s">自分の答えと正解が同じなら「あやふやだった正解」として残ります。</p>${drafts.map(card).join('')}
+let foldOpen=false;const fold=d=>d.ocr&&right(d)&&!d.on;
+$('drafts').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')foldOpen=e.target.open},true);
+function drawDrafts(){$('drafts').innerHTML=(rest.length&&!ctl?`<div class="card gap"><p>まだ読んでいない写真が${rest.length}枚あります。</p><div class="row"><button class="pri" data-a="readmore">残りを読み取る</button><button data-a="skiprest">読まずに終える</button></div></div>`:'')+(!drafts.length&&!cands.length?'':`<h2 class="gap">内容を確認して保存</h2><p class="s">正解した問題は記録しません。残したいものだけ、下の一覧から選べます。</p>${drafts.filter(d=>!fold(d)).map(card).join('')}${drafts.some(fold)?`<details class="card" ${foldOpen?'open':''}><summary>正解した問題 ${drafts.filter(fold).length}問(記録しない)</summary><div style="margin-top:14px">${drafts.filter(fold).map(card).join('')}</div></details>`:''}
 ${cands.length?`<fieldset style="margin:20px 0"><legend>単語ストックに入れる語</legend><div class="pick">${cands.map((c,i)=>`<label><input type="checkbox" id="cand-${i}" data-cand="${i}" ${c.on?'checked':''}><span>${esc(c.en)}</span></label>`).join('')}</div></fieldset>`:''}
 <div class="row"><button class="pri" data-a="savedrafts">保存する</button><button data-a="cleardrafts">すべて取り消す</button></div>`)}
 $('drafts').addEventListener('input',e=>{const t=e.target;if(t.dataset.cand){cands[+t.dataset.cand].on=t.checked;keep();return}
   const d=drafts.find(x=>x.k===t.dataset.k);if(!d)return;const f=t.dataset.f;d[f]=t.type==='checkbox'?t.checked:t.value;
-  if(f==='on')$(d.k).querySelector('.body').hidden=!d.on;
+  if(f==='on'){d.touched=true;$(d.k).querySelector('.body').hidden=!d.on}
+  if(f==='mine'||f==='correct'){if(d.ocr&&!d.touched&&d.on!==auto(d)){d.on=auto(d);$(d.k+'-on').checked=d.on;$(d.k).querySelector('.body').hidden=!d.on;if(!d.on)toast('正解だったので、記録から外しました')}
+    $(d.k+'-on').nextElementSibling.textContent=onLabel(d)}
   if(f==='cat'){d.sub=CATS[d.cat][0];$(d.k+'-sub').innerHTML=opts(CATS[d.cat],d.sub)}
   if(f==='correct')d.from='me';keep()});
 async function saveDrafts(){if(!canSave())return;
