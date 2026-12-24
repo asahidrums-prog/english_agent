@@ -20,7 +20,7 @@ await p.click('nav a[href="#record"]');await p.setInputFiles('#photo',{name:'a.p
 await p.check('#cand-0',{force:true});await p.screenshot({path:S+'b.png',fullPage:true});await p.click('[data-a=savedrafts]');await p.waitForTimeout(700);
 const A=require('assert'),D=()=>p.evaluate(()=>window.__store),find=async k=>Object.entries(await D()).filter(([x])=>x.includes('/'+k+'/')).map(x=>x[1]);
 const m=(await find('misses'))[0],q=(await find('solved'))[0].q;A.equal(m.mix,'形容詞と副詞');A.equal(m.key,'動詞を説明するからです。');A.equal(q[0].mix,'形容詞と副詞');A.equal(q[1].mix,'');A.equal(await p.evaluate(()=>__img),1);A.deepEqual(q.map(x=>[x.no,x.ok,x.type]),[['12',0,'語の形を選ぶ'],['13',1,'']]);
-A.match(await p.evaluate(()=>location.hash),/home/);let T=await find('trends');A.equal(T.length,1);A.equal(T[0].state,'maybe');A.deepEqual(T[0].subs,['副詞を入れる','名詞を入れる']);A.equal(await p.evaluate(()=>__tier),'complex');
+A.match(await p.evaluate(()=>location.hash),/#l-/);await p.click('nav a[href="#home"]');let T=await find('trends');A.equal(T.length,1);A.equal(T[0].state,'maybe');A.deepEqual(T[0].subs,['副詞を入れる','名詞を入れる']);A.equal(await p.evaluate(()=>__tier),'complex');
 A.match(await p.textContent('#v-home h1'),/形の似た語/);A.match(await p.textContent('#v-home'),/2問中1問正解/);A.doesNotMatch(await p.textContent('#v-home'),/bored|quickly/);
 // 傾向のページ → もとになった問題 → 傾向 と行き来できる
 const W=()=>p.waitForTimeout(80);await p.click('#v-home a:has-text("くわしく見る")');await W();const tt=await p.textContent('#v-miss');A.match(tt,/傾向に戻る.*まだ可能性の段階.*形の似た語.*bored.*人.*あと2問続けて.*もとになった問題.*quick と quickly.*不正解/s);
