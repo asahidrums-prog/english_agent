@@ -40,4 +40,6 @@ await p.click('nav a[href="#home"]');await p.evaluate(()=>window.__fail=1);await
 const bar=()=>p.locator('#v-home .chart').last().textContent(),b0=await bar();
 await p.click('nav a[href="#record"]');await p.locator('#v-record summary',{hasText:'間違えた問題の一覧(1問)'}).click();await p.click('#hist [data-a=del]');await p.waitForTimeout(60);A.equal(await bar(),b0);A.match(b0,/品詞/);await p.click('#toast button');await p.waitForTimeout(60);A.equal(await p.locator('#hist .li').count(),1);A.equal(await p.evaluate(()=>window.__x),undefined);
 for(const w of[360,1200]){await p.setViewportSize({width:w,height:800});for(const h of['home','train','record','words']){await p.click(`nav a[href="#${h}"]`);A.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+h)}}
-await p.click('nav a[href="#home"]');await p.screenshot({path:S+'h.png',fullPage:true});await p.emulateMedia({colorScheme:'dark'});await p.screenshot({path:S+'i.png'});console.log('flow ok');await b.close()})().catch(e=>{console.log(e);process.exit(1)});
+await p.click('nav a[href="#home"]');await p.screenshot({path:S+'h.png',fullPage:true});await p.emulateMedia({colorScheme:'dark'});await p.screenshot({path:S+'i.png'});// 人が読む日本語を書かせる指示は、共通の書き方を持ち、字数で詰め込ませない
+const P=await p.evaluate(()=>__prompts);for(const k of ['画像1枚','単語カード','講師','新しい短文']){const x=P.find(y=>y.includes(k));A.ok(x,k);A.match(x,/日本語の書き方/,k);A.doesNotMatch(x,/字以内|字くらい|undefined|\$\{/,k)}
+console.log('flow ok');await b.close()})().catch(e=>{console.log(e);process.exit(1)});

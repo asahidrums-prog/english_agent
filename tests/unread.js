@@ -5,7 +5,7 @@ await p.addInitScript(()=>{const sample=()=>{};sample.limits=async()=>({images:{
 sample.json=async()=>({items:[1,2,3,4].map(q),answers:[],words:[],marks:'手書きの印は見当たらない'});window.claude={use:async n=>n==='sample'?sample:null}});
 await p.goto('file://'+require('path').resolve(__dirname,'../index.html')+'#record');await p.setInputFiles('#photo',{name:'a.png',mimeType:'image/png',buffer:Buffer.from('x')});await p.waitForSelector('[data-a=allright]');
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('draft')).drafts.map(d=>[d.mine,d.on]));
-assert.match(await p.textContent('#drafts'),/見当たらない/);await p.waitForTimeout(4200);await p.screenshot({path:require('os').tmpdir()+'/unread.png'});
+assert.match(await p.textContent('#drafts'),/見当たら/);await p.waitForTimeout(4200);await p.screenshot({path:require('os').tmpdir()+'/unread.png'});
 await p.locator('[data-a=mine][data-v=A]').first().click();await p.locator('[data-a=mine][data-v=B]').first().click();await p.locator('[data-a=wrong]').first().click();await p.click('[data-a=allright]');
 assert.deepEqual(await st(),[['A',true],['B',false],['',true],['B',false]]);
 await p.click('#toast button');assert.deepEqual((await st())[3],['',false]);
