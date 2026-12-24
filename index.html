@@ -48,6 +48,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:700;paddi
 .need{color:var(--warn);font-weight:700}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}summary::before{content:'＋';margin-right:8px}[open]>summary::before{content:'－'}details .card:last-child{margin-bottom:0}
 .li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.li>div{flex:1}.li b{overflow-wrap:anywhere}
+.lot{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:17px;margin:28px 0 8px}.lot .s{font-weight:400}
 .go{color:inherit;text-decoration:none;min-height:60px}.go>span{color:var(--sub);font-size:22px}
 .li button{padding:6px 12px;font-size:14px;flex:none}
 .en{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(20px,3vw,25px);line-height:1.6;margin:18px 0 22px;max-width:34em}
@@ -106,7 +107,7 @@ const CATS={'品詞':['名詞を入れる','形容詞を入れる','副詞を入
 const CN=Object.keys(CATS), TYPES=['語の形を選ぶ','意味の合う語を選ぶ','つなぐ語を選ぶ','文法の語を選ぶ'], CLUES=['空所の直前','空所の直後','前後の両方','文全体の意味'], LT='ABCD';
 const catOf=c=>CN.includes(c)?c:'その他', subOf=(c,s)=>CATS[c].includes(s)?s:CATS[c][0];
 const pad=n=>String(n).padStart(2,'0'), day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()}, mdt=t=>{const d=new Date(t);return md(t)+' '+d.getHours()+':'+pad(d.getMinutes())};
 const IV=[1,3,7,14,30,60], shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const next=(box,r)=>r==='ok'?{box:Math.min(box+1,6),due:day(IV[Math.min(box,5)])}:r==='unsure'?{box,due:day(1)}:{box:1,due:day(1)};
 
@@ -288,11 +289,12 @@ async function saveDrafts(){if(!canSave())return;
   const rows=drafts.filter(d=>d.ocr&&!d.id&&(d.mine||d.on)).slice(0,300),q=rows.map(d=>{const ok=!d.on?1:right(d)?.5:0;return{no:d.no,sub:d.sub,ok,sec:d.sec||0,rate:d.rate||0,type:d.type||'',clue:d.clue||'',mix:ok===1?'':d.mix||'',key:ok===1?'':d.key||''}});
   // the same score screen read again (same answer times) replaces the earlier save instead of counting twice
   const sig=a=>a.map(x=>x.sec).filter(Boolean).sort((x,y)=>x-y).join(),mine=sig(q),again=q.filter(x=>x.sec).length>=5&&X.solved.find(s=>sig(rowsOf(s))===mine);
+  const now=again?again.at:Date.now();
   const rs=await Promise.all(on.map(async d=>{const kid=d.id||d.saved,old=X.misses.find(m=>kid?m.id===kid:again&&d.ocr&&m.no===d.no&&m.sec===d.sec),ref=old||kid?list('misses').doc(old?old.id:kid):list('misses').doc();
-    const kept=old&&old.no===d.no.trim()?old:{},same=kept.mine===d.mine&&kept.correct===d.correct?kept:{},doc={no:d.no.trim(),mine:d.mine,correct:d.correct,cat:d.cat,sub:d.sub,mix:d.mix.trim()||same.mix||'',key:d.key||same.key||'',ch:d.ch?.length===4?d.ch:kept.ch||[],text:kept.text||'',ja:kept.ja||'',sec:d.sec||0,ocr:!!(d.ocr||d.was?.ocr),unsure:right(d),at:old?old.at:Date.now(),box:old?old.box:1,due:old?old.due:day(1)},ok=await write(ref,'set',doc);if(ok){d.saved=ref.id;fresh.push({...doc,id:ref.id,page:pageOf.get(d.k)})}return ok}));
+    const kept=old&&old.no===d.no.trim()?old:{},same=kept.mine===d.mine&&kept.correct===d.correct?kept:{},doc={no:d.no.trim(),mine:d.mine,correct:d.correct,cat:d.cat,sub:d.sub,mix:d.mix.trim()||same.mix||'',key:d.key||same.key||'',ch:d.ch?.length===4?d.ch:kept.ch||[],text:kept.text||'',ja:kept.ja||'',sec:d.sec||0,ocr:!!(d.ocr||d.was?.ocr),unsure:right(d),at:old?old.at:now,box:old?old.box:1,due:old?old.due:day(1)},ok=await write(ref,'set',doc);if(ok){d.saved=ref.id;fresh.push({...doc,id:ref.id,page:pageOf.get(d.k)})}return ok}));
   keep();if(rs.includes(false))return; // pressing save again overwrites the same documents
   const timed=q.filter(x=>x.sec);let doc=null;
-  if(q.length){const ref=again?list('solved').doc(again.id):list('solved').doc();doc={at:again?again.at:Date.now(),by,q,sec:Math.round(timed.reduce((a,x)=>a+x.sec,0)),timed:timed.length};if(!await write(ref,'set',doc)){toast('保存できませんでした。もう一度押してください。');return}doc={...doc,id:ref.id}}
+  if(q.length){const ref=again?list('solved').doc(again.id):list('solved').doc();doc={at:now,by,q,sec:Math.round(timed.reduce((a,x)=>a+x.sec,0)),timed:timed.length};if(!await write(ref,'set',doc)){toast('保存できませんでした。もう一度押してください。');return}doc={...doc,id:ref.id}}
   drafts=[];cands=[];results=[];pageOf.clear();keep();drawDrafts();toast(q.length?q.length+'問を記録しました':on.length+'問を記録しました');
   (async()=>{for(const f of new Set(fresh.map(m=>m.page).filter(Boolean)))await fillText([f],fresh.filter(m=>m.page===f&&!m.text),{trust:true})})(); // beside the analysis; whatever is missed can be added from the question's page
   if(doc){go('home');scrollTo(0,0);await analyze({doc,wrong:fresh})}if(words.length)await addWords(words)}
@@ -358,7 +360,7 @@ const NAME={'語の形を選ぶ':'品詞・語形を選ぶ問題','意味の合�
 const active=()=>X.trends.filter(t=>!t.cleared).sort((a,b)=>(b.state==='sure')-(a.state==='sure')||b.n-a.n);
 const need=t=>t.state==='sure'?4:2, size=t=>t.state==='sure'?5:2;
 const prog=t=>`<div class="prog"><span aria-hidden="true">${Array.from({length:need(t)},(_,i)=>`<i class="${i<t.streak?'on':''}"></i>`).join('')}</span>あと${need(t)-t.streak}問続けて正解すれば${t.state==='sure'?'クリア':'、心配ありません'}</div>`;
-const fromLine=q=>{const m=q.src==='テキスト'&&X.misses.find(m=>m.no===q.no&&Math.round(m.sec||0)===q.sec),t=(q.ok===1?'正解したが、迷った可能性':q.ok===0?'不正解':'あやふやな正解')+(q.sec?'、'+q.sec+'秒':'')+'　'+md(q.at);return m?missLink(m,esc(m.sub)+'　'+t):`<div class="li"><div><b>${esc(q.sub)}</b><div class="s">${esc(q.src)}${q.no?'の問'+esc(q.no):''}　${t}</div></div></div>`};
+const fromLine=q=>{const m=q.src==='テキスト'&&X.misses.find(m=>m.no===q.no&&Math.round(m.sec||0)===q.sec),t=(q.ok===1?'正解したが、迷った可能性':q.ok===0?'不正解':'あやふやな正解')+(q.sec?'、'+q.sec+'秒':'')+'　'+mdt(q.at);return m?missLink(m,esc(m.sub)+'　'+t):`<div class="li"><div><b>${esc(q.sub)}</b><div class="s">${esc(q.src)}${q.no?'の問'+esc(q.no):''}　${t}</div></div></div>`};
 const seen=new Set();$('v-home').addEventListener('toggle',e=>{const k=e.target.dataset.from;if(k)e.target.open?seen.add(k):seen.delete(k)},true);
 const trendCard=(t,top)=>`<div class="${top?'hero':'card'}"><p class="tag">${t.state==='sure'?'くり返している間違い方':'まだ可能性の段階'}</p>${top?`<h1>${esc(t.t)}</h1>`:`<h2>${esc(t.t)}</h2>`}<p>${esc(t.cause)}</p>${t.ex?`<p class="ex">${esc(t.ex)}</p>`:''}<p class="s">${esc(t.ev)}</p>${t.from?.length?`<details data-from="${esc(t.id)}" ${seen.has(t.id)?'open':''} style="margin-bottom:12px"><summary>もとになった${t.from.length}問を見る</summary>${t.from.map(fromLine).join('')}</details>`:''}${prog(t)}<div class="row"><button class="${top?'pri':''}" data-a="trend" data-id="${esc(t.id)}">${t.state==='sure'?'この傾向を5問練習する':'2問で確かめる'}</button>${t.state==='sure'?'':`<button data-a="trend5" data-id="${esc(t.id)}">5問練習する</button>`}<button data-a="talk" data-id="${esc(t.id)}">くわしく聞く</button></div></div>`;
 function drawHome(){const T=active(),qs=allQs(),n=qs.length,ng=qs.filter(q=>q.ok===0).length,due=dueWords().length,stale=n>0&&(!advice?.qs||advice.qs!==n),sec=qs.filter(q=>q.sec),avg=sec.length?Math.round(sec.reduce((a,q)=>a+q.sec,0)/sec.length):0;
@@ -420,18 +422,23 @@ ${fresh?.wrong.length?'{"row":行番号,"mix":"何と何を取り違えたかを
   drawHome()}
 // one JSON object per line, so a single broken line does not lose the rest
 function parseLines(t){const out=[];for(const l of String(t||'').split('\n')){const a=l.indexOf('{'),b=l.lastIndexOf('}');if(a<0||b<a)continue;try{const x=JSON.parse(l.slice(a,b+1));if(x&&typeof x==='object')out.push(x)}catch{}}return out}
-function drawHist(){const lack=lacking().length;$('histn').textContent=X.misses.length?'('+X.misses.length+'問)':'';$('hist').innerHTML=(lack?`<div class="card"><b>${lack}問は、問題文がまだ入っていません</b><p style="margin:4px 0 12px">問題ページの写真を選ぶと、間違えた問題の問題文だけをまとめて入れます。</p><label class="btn" for="qphoto">写真から問題文を入れる</label></div>`:'')+X.misses.slice(0,100).map(m=>missLink(m,`${esc(m.sub)}　${md(m.at)}${m.unsure?'　あやふやな正解':''}`)).join('')||'<p class="s">まだ記録がありません。</p>';if(X.misses.length>100)$('hist').insertAdjacentHTML('beforeend','<p class="s">新しい100問を表示しています。分析には全部使います。</p>')}
+function drawHist(){const lack=lacking().length;let room=100;const L=[];for(const l of lots()){const ms=l.ms.slice(0,room);room-=ms.length;if(ms.length)L.push({...l,ms})}$('histn').textContent=X.misses.length?'('+X.misses.length+'問)':'';$('hist').innerHTML=(lack?`<div class="card"><b>${lack}問は、問題文がまだ入っていません</b><p style="margin:4px 0 12px">問題ページの写真を選ぶと、間違えた問題の問題文だけをまとめて入れます。</p><label class="btn" for="qphoto">写真から問題文を入れる</label></div>`:'')+L.map(l=>`<h3 class="lot">${l.t}${l.n?`<span class="s">${l.n}問中${l.ok}問正解</span>`:''}</h3>${l.ms.map(m=>missLink(m,`${esc(m.sub)}　${mdt(l.at)}${m.unsure?'　あやふやな正解':''}`)).join('')}`).join('')||'<p class="s">まだ記録がありません。</p>';if(X.misses.length>100)$('hist').insertAdjacentHTML('beforeend','<p class="s">新しい100問を表示しています。分析には全部使います。</p>')}
 
 // ---------- one mistake: a page with the question and its answer, opened from any list
 const mixWords=m=>{const w=(m.mix||'').split(/\s*と\s*/).map(x=>x.replace(/[「」]/g,'').trim());return w.length===2&&w.every(x=>/^[\x20-\x7e’]+$/.test(x))?w:null};
 const titleOf=m=>{const c=l=>m.ch?.[LT.indexOf(l||'?')],a=c(m.mine),b=c(m.correct),w=b?[...new Set([a,b].filter(Boolean))]:mixWords(m);return w?w.join(' と '):m.mix||m.sub};
 const missLink=(m,sub)=>`<a class="li go" href="#m-${esc(m.id)}"><div><b>${esc(titleOf(m))}</b><div class="s">${sub}</div></div><span aria-hidden="true">›</span></a>`;
 let back=null;const tapped={};document.addEventListener('click',e=>{if(e.target.closest('a.go'))back={h:location.hash||'#home',y:scrollY}},true);
+// the set a mistake was saved with: same number and time, and the nearest one when a paper set has no times
+const lotOf=m=>m.ocr?X.solved.filter(s=>rowsOf(s).some(r=>r.no===m.no&&r.ok!==1&&Math.round(r.sec||0)===Math.round(m.sec||0))).sort((a,b)=>Math.abs(a.at-m.at)-Math.abs(b.at-m.at))[0]:null;
+const stamp=m=>mdt(lotOf(m)?.at||m.at);
+function lots(){const o=new Map();for(const m of X.misses){const s=lotOf(m),at=s?.at||m.at,k=s?.id||mdt(at)+!!m.ocr;if(!o.has(k))o.set(k,{at,ms:[],t:mdt(at)+(m.ocr?'の記録':'に手で入力'),n:s?rowsOf(s).length:0,ok:s?rowsOf(s).filter(r=>r.ok!==0).length:0});o.get(k).ms.push(m)}
+  return[...o.values()].sort((a,b)=>b.at-a.at).map(l=>({...l,ms:l.ms.sort((a,b)=>(+a.no||1e6)-(+b.no||1e6))}))}
 const missId=()=>location.hash.startsWith('#m-')?location.hash.slice(3):'';
 function drawMiss(){const id=missId();if(!id)return;const v=$('v-miss'),m=X.misses.find(x=>x.id===id),b=back?.h==='#home'?['#home','傾向に戻る']:['#record','一覧に戻る'],top=`<p class="s"><a href="${b[0]}" style="color:inherit;display:inline-block;padding:10px 0">${b[1]}</a></p>`;
   if(!m){v.innerHTML=top+`<p>${uid&&!loaded.misses?'記録を読み込んでいます…':'この記録は見つかりませんでした。'}</p>`;return}
   const ans=LT.indexOf(m.correct||'?'),my=LT.indexOf(m.mine||'?');
-  v.innerHTML=`${top}<h1>${esc(titleOf(m))}</h1><p class="s">${esc(m.sub)}　${md(m.at)}${m.no?'　テキストの問'+esc(m.no):''}${m.sec?'　'+Math.round(m.sec)+'秒':''}</p>
+  v.innerHTML=`${top}<h1>${esc(titleOf(m))}</h1><p class="s">${esc(m.sub)}　${stamp(m)}の記録${m.no?'　テキストの問'+esc(m.no):''}${m.sec?'　'+Math.round(m.sec)+'秒':''}</p>
 ${m.text?`<p class="en">${sentence(m.text,'_____')}</p>`:''}${m.ch?.length===4?choices(m.ch,my,ans):`<p>${m.mine?`自分の答えは <b>${esc(m.mine)}</b>、`:''}正解は <b>${esc(m.correct)}</b> です。</p>`}
 ${m.text?'':`<div class="card" style="margin-top:20px"><b>問題文はまだ入っていません</b><p style="margin:4px 0 12px">この問題が載っているページの写真を選ぶと、問題文と選択肢が入ります。同じページにあるほかの間違いにも、まとめて入ります。</p><label class="btn pri" for="qphoto">写真から問題文を入れる</label></div>`}
 ${m.ja?`<h2 class="gap">訳</h2><p>${esc(m.ja)}</p>`:''}${m.key?`<h2 class="gap">正解の理由</h2><p>${esc(m.key)}</p>`:''}
@@ -499,7 +506,7 @@ function drawTrain(){const T=active(),open=X.sets.find(s=>(s.ans||[]).length<s.i
   $('v-train').innerHTML=`<h1>問題を作って練習する</h1>${open?`<div class="card"><b>途中の問題があります</b><p style="margin:4px 0 12px">${esc(open.label||'Part 5')}　${open.items.length}問中${(open.ans||[]).length}問まで解いています。</p><button data-a="open" data-id="${esc(open.id)}">続きを解く</button></div>`:''}
 <div class="hero"><label for="c-what">練習する内容</label><select id="c-what">${O('auto','おまかせ(傾向と苦手な項目から)')}${T.length?`<optgroup label="傾向">${T.map(t=>O('tr:'+t.id,t.t)).join('')}</optgroup>`:''}${CN.slice(0,-1).map(c=>`<optgroup label="${esc(c)}">${O('cat:'+c,c+'をまとめて')}${CATS[c].map(x=>O('sub:'+x,x)).join('')}</optgroup>`).join('')}</select>
 <div class="row" style="margin:14px 0 18px"><div class="grow"><label for="c-n">問題数</label><select id="c-n">${[5,10].map(v=>`<option value="${v}" ${cfg.n===v?'selected':''}>${v}問</option>`).join('')}</select></div><div class="grow"><label for="c-level">難しさ</label><select id="c-level">${[['600','600点向け'],['730','730点向け'],['860','860点向け'],['950','950点向け']].map(([v,t])=>`<option value="${v}" ${cfg.level===v?'selected':''}>${t}</option>`).join('')}</select></div></div><button class="pri" data-a="make">問題を作る</button></div>
-${past.length?`<details class="gap"><summary>解いた問題を見直す</summary>${past.slice(0,20).map(s=>`<div class="li"><div><b>${md(s.at)}</b>　${esc(s.label||'Part 5')}<div class="s">${s.ans.length}問中${s.ans.filter((x,i)=>x.pick===s.items[i].a).length}問正解</div></div><button data-a="review" data-id="${esc(s.id)}">見直す</button></div>`).join('')}</details>`:''}`}
+${past.length?`<details class="gap"><summary>解いた問題を見直す</summary>${past.slice(0,20).map(s=>`<div class="li"><div><b>${mdt(s.at)}</b>　${esc(s.label||'Part 5')}<div class="s">${s.ans.length}問中${s.ans.filter((x,i)=>x.pick===s.items[i].a).length}問正解</div></div><button data-a="review" data-id="${esc(s.id)}">見直す</button></div>`).join('')}</details>`:''}`}
 function plan(w,n){const all=CN.slice(0,-1).flatMap(c=>CATS[c]),mix=s=>X.misses.find(m=>m.sub===s&&m.mix)?.mix||'',I=(sub,o)=>({cat:SUBCAT[sub],sub,mix:mix(sub),...o});
   const ofT=t=>i=>I(t.subs[i%t.subs.length],{tr:t.id,brief:t.make,mix:''}),fill=f=>Array.from({length:n+2},(_,i)=>f(i)),t=w.startsWith('tr:')&&X.trends.find(x=>x.id===w.slice(3));
   if(t)return fill(ofT(t));if(w.startsWith('sub:'))return fill(()=>I(w.slice(4)));if(w.startsWith('cat:')){const s=shuffle(CATS[w.slice(4)]);return fill(i=>I(s[i%s.length]))}
