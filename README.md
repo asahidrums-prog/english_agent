@@ -4,6 +4,7 @@ TOEIC Part 5の間違いを記録し、弱点に合わせた類題と単語の�
 
 - `index.html`: アプリ本体。Claudeのアーティファクトとして公開して使います。
 - `tests/flow.js`: 保存とAIを模擬した通し確認(Playwrightが必要)。`node tests/flow.js`
+- `tests/photos.js`: 複数枚の写真読み取りの確認。`node tests/photos.js`
 
 写真の読み取り・出題には `sample`(images)、保存には `db` と `user` を使うため、このファイルを単体で開いても画面が表示されるだけです。
 問題集の写真と問題文は保存しません。学習記録もこのリポジトリには入りません。
