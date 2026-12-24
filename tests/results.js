@@ -9,7 +9,7 @@ await p.setInputFiles('#photo',f);await p.waitForSelector('[data-a=allright]');a
 await p.setInputFiles('#photo',f);await p.waitForSelector('[data-a=orphans]');
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('draft')).drafts.map(d=>[d.no,d.mine,d.correct,d.from,d.on,d.sec]));
 console.log(JSON.stringify(await st()));
-assert.equal(await p.locator('[data-a=allright]').count(),0);assert.match(await p.textContent('#drafts'),/間違いは1問\(問4\)/);assert.match(await p.textContent('#drafts summary'),/2問/);
+assert.equal(await p.locator('[data-a=allright]').count(),0);assert.match(await p.textContent('#drafts'),/間違いは1問\(問4\)/);assert.match(await p.textContent('[data-fold=right] summary'),/2問/);
 await p.waitForTimeout(4200);await p.screenshot({path:require('os').tmpdir()+'/results.png'});
 await p.click('[data-a=orphans]');assert.deepEqual((await st()).map(x=>x[4]),[false,false,true,true]);
 
