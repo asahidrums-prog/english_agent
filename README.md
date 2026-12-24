@@ -8,6 +8,8 @@ TOEIC Part 5の解答記録から間違え方の傾向を分析し、その傾�
 3. 「まだ可能性の段階」の傾向は2問続けて正解すると消える。間違えるか、根拠が5問以上なら「くり返している間違い方」になり、4問続けて正解でクリア
 4. 傾向、文法項目、おまかせのどれでも、好きな時に問題を作れる
 
+傾向ごとに、その場で質問できるチャットがある。会話は保存せず、会話の内容から問題を作れる。
+
 1問ごとの間違いは裏で記録し、画面の主役にはしない。
 
 ## ファイル
@@ -17,6 +19,7 @@ TOEIC Part 5の解答記録から間違え方の傾向を分析し、その傾�
 - `tests/photos.js`: 複数枚の写真読み取りの確認。`node tests/photos.js`
 - `tests/unsure.js`: 正解した問題を初期状態で記録しないことの確認。`node tests/unsure.js`
 - `tests/unread.js`: 自分の答えが読めなかった時の入力の確認。`node tests/unread.js`
+- `tests/chat.js`: 分析について質問するチャットの確認。`node tests/chat.js`
 - `tests/again.js`: 前の版の記録と、同じ解答画面の読み直しの確認。`node tests/again.js`
 - `tests/results.js`: アプリの解答一覧との突き合わせの確認。`node tests/results.js`
 
