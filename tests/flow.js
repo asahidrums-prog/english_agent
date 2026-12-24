@@ -3,12 +3,12 @@ const mock=()=>{const store={},subs=[];window.__store=store;let c=0;const snapD=
 const fire=()=>setTimeout(()=>subs.forEach(f=>f()),5);
 const doc=p=>({id:p.split('/').pop(),path:p,get:async()=>snapD(p),set:async d=>{store[p]=JSON.parse(JSON.stringify(d));fire()},update:async d=>{if(!store[p])throw{code:'invalid_argument'};store[p]={...store[p],...JSON.parse(JSON.stringify(d))};fire()},delete:async()=>{delete store[p];fire()},onSnapshot:f=>{const g=()=>f(snapD(p));subs.push(g);g()}});
 const coll=p=>{if(p.split('/').length%2==0)throw TypeError(p);const q={doc:i=>doc(p+'/'+(i||'x'+c++)),orderBy:()=>q,limit:()=>q,onSnapshot:f=>{const g=()=>f({docs:Object.keys(store).filter(k=>k.startsWith(p+'/')&&k.split('/').length==p.split('/').length+1).map(snapD).sort((a,b)=>b.data().at-a.data().at),metadata:{fromCache:false}});subs.push(g);g()}};return q};
-const L=a=>({text:a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('\n')});
+const L=a=>({modelTierApplied:'complex',text:a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('\n')});
 const sample=async(p,o)=>{window.__prompts.push(p);await new Promise(r=>setTimeout(r,20));if(window.__fail)throw{code:'upstream_error'};
 if(p.includes('答えを知らない'))return L(JSON.parse(p.split('\n')[1]).map(q=>({i:q.i,a:q.c.indexOf('right'),ok:q.i!==0})));
 if(p.includes('新しい短文')){const n=JSON.parse(p.match(/各問の指定\(JSON\): (.*)/)[1]).length;return L(['はい',...Array.from({length:n},(_,i)=>({i,q:'The manager _____ reviewed the quarterly report before the meeting.',c:['right','w1','w2','w3'],a:0,w:['正','誤1','誤2','誤3'],ja:'訳文',tip:'空所の後ろは動詞'}))])}
 window.__tier=o.modelTier;
-return L(['分析です','{"t":"壊れ"行"}',{id:'',t:'形の似た語の取り違え',cause:'語尾だけで選んでいる',ev:'3問中2問',n:2,how:'前後を見てから語尾を見る',make:'派生語を並べる',subs:['副詞を入れる','名詞を入れる','存在しない分類']},{id:'',t:'1問だけの話',cause:'x',ev:'x',n:1,how:'x',make:'x',subs:['副詞を入れる']},{good:'語彙は安定'}])};sample.limits=async()=>({images:{maxCount:5}});window.__prompts=[];
+return L(['分析です','{"t":"壊れ"行"}',{id:'',t:'形の似た語の取り違え',ex:'bored(人) / boring(物)',cause:'語尾だけで選んでいる',ev:'3問中2問',n:2,how:'前後を見てから語尾を見る',make:'派生語を並べる',subs:['副詞を入れる','名詞を入れる','存在しない分類']},{id:'',t:'1問だけの話',cause:'x',ev:'x',n:1,how:'x',make:'x',subs:['副詞を入れる']},{good:'語彙は安定'}])};sample.limits=async()=>({images:{maxCount:5}});window.__prompts=[];
 sample.json=async(p,o)=>{window.__prompts.push(p);await new Promise(r=>setTimeout(r,20));
 if(o.images)return{items:[{no:12,ch:['quick','quickly','quicken','quickness'],mine:'A',correct:'B',from:'page',cat:'品詞',sub:'副詞を入れる',trap:['形容詞と副詞','','',''],type:'語の形を選ぶ',clue:'空所の直後',key:'動詞を修飾'},{no:13,ch:['a','b','c','d'],mine:'C',correct:'C',from:'ai',cat:'語彙',sub:'動詞の語彙',mix:''}],words:['reimburse','<img src=x onerror=window.__x=1>']};
 if(p.includes('単語カード')){const ws=JSON.parse(p.split('\n')[1]);return ws.map(w=>({i:w.i,en:w.en,ja:'払い戻す',pos:'動詞',s:'We will _____ you.',a:'reimburse',d:['x','y','z'],sj:'訳',fam:'f',col:'c',jd:['あ','い','う']}))}
@@ -21,7 +21,7 @@ await p.check('#cand-0',{force:true});await p.screenshot({path:S+'b.png',fullPag
 const A=require('assert'),D=()=>p.evaluate(()=>window.__store),find=async k=>Object.entries(await D()).filter(([x])=>x.includes('/'+k+'/')).map(x=>x[1]);
 const m=(await find('misses'))[0],q=(await find('solved'))[0].q;A.equal(m.mix,'形容詞と副詞');A.ok(!('why'in m));A.deepEqual(q.map(x=>[x.no,x.ok,x.type]),[['12',0,'語の形を選ぶ'],['13',1,'']]);
 A.match(await p.evaluate(()=>location.hash),/home/);let T=await find('trends');A.equal(T.length,1);A.equal(T[0].state,'maybe');A.deepEqual(T[0].subs,['副詞を入れる','名詞を入れる']);A.equal(await p.evaluate(()=>__tier),'complex');
-A.match(await p.textContent('#v-home h1'),/形の似た語/);A.match(await p.textContent('#v-home'),/あと2問続けて/);A.match(await p.textContent('#v-home'),/2問中1問正解/);A.doesNotMatch(await p.textContent('#v-home'),/問12/);
+A.match(await p.textContent('#v-home h1'),/形の似た語/);A.match(await p.textContent('#v-home'),/あと2問続けて/);A.match(await p.textContent('#v-home'),/2問中1問正解/);A.doesNotMatch(await p.textContent('#v-home'),/問12/);A.match(await p.textContent('#v-home'),/bored\(人\).*最上位のAIモデル/s);
 A.match(await p.evaluate(()=>__prompts.find(x=>x.includes('講師'))),/quickly/);await p.screenshot({path:S+'d.png',fullPage:true});
 await p.click('nav a[href="#words"]');await p.click('#wtop [data-a=drill]');await p.locator('.ch button',{hasText:'払い戻す'}).click();await p.click('[data-a=dnext]');A.match(await p.textContent('#v-quiz h1'),/単語の復習が終わりました/);
 const solve=async ans=>{for(const a of ans){await p.locator('.ch button',{hasText:a==='x'?'w1':'right'}).click();await p.click(a==='f'?'[data-a=flag]':a==='u'?'[data-a=qunsure]':'[data-a=qnext]')}await p.waitForTimeout(80)};

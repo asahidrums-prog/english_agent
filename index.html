@@ -30,6 +30,7 @@ label{font-size:14px;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>.grow{flex:1 1 180px}
 .two{display:grid;gap:32px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
 .hero{background:var(--tint);border-radius:14px;padding:clamp(20px,3vw,32px);margin-bottom:20px}
+.ex{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;font-weight:500}
 .tag{display:inline-block;background:var(--mark);font-size:14px;font-weight:700;padding:2px 10px;border-radius:6px;margin-bottom:10px}
 .prog{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:15px;font-weight:700;margin:0 0 16px}.prog span{display:flex;gap:4px}.prog i{width:26px;height:8px;border-radius:4px;background:var(--line)}.prog i.on{background:var(--form)}
 .chart .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:2px 12px;align-items:center;padding:9px 0;font-size:15px}
@@ -122,13 +123,13 @@ const canSave=()=>{if(uid)return true;toast('保存先にまだつながって�
 
 // ---------- Claude
 const ERR={rate_limited:'Claudeの利用上限か混雑で止まりました。時間をおいて試してください。',not_granted:'Claudeの利用が許可されていません。ページを開き直して許可してください。',sampling_disabled:'このアカウントではClaudeを使えません。',images_unavailable:'この画面では写真を送れません。手で入力してください。',image_rejected:'この写真は読めませんでした。JPEGかPNGで撮り直してください。',invalid_json:'AIの答えが途中で切れました。もう一度試してください。',refused:'AIがこの内容を処理できませんでした。',session_expired:'Claudeにログインし直してください。'};
-let sampleP=null,lastErr='',anaErr='';
+let sampleP=null,lastTier='',lastErr='',anaErr='';
 async function ask(label,prompt,opt={}){lastErr='';
   if(ctl){toast('いま別の処理をしています。');return null}
   const my=ctl=new AbortController();const b=$('busy'),say=m=>b.firstElementChild.textContent=m;say(label);b.hidden=false;
   try{const sample=await sampleP;if(my.signal.aborted)return null;if(!sample){toast('この画面ではClaudeを呼び出せません。claude.aiで開いてください。');return null}
     const o={signal:my.signal,cache:false};if(opt.tier)o.modelTier=opt.tier;if(opt.progress)o.onText=({text})=>say(opt.progress(text));
-    if(opt.lines)return (await sample(prompt,o)).text;return await sample.json(prompt,o)}
+    if(opt.lines){const x=await sample(prompt,o);lastTier=x.modelTierApplied||'';return x.text}return await sample.json(prompt,o)}
   catch(e){lastErr=e?.code||'unknown';if(opt.lines&&e?.text&&e.code!=='cancelled')return e.text;if(e?.code!=='cancelled')toast(ERR[e?.code]||'AIとの通信に失敗しました。もう一度試してください。');return null}
   finally{if(ctl===my){ctl=null;b.hidden=true}}}
 const taxonomy=()=>CN.map(c=>c+': '+CATS[c].join(' / ')).join('\n');
@@ -309,19 +310,20 @@ function byCat(){const qs=allQs().filter(q=>q.src!=='手入力'),o=Object.fromEn
   for(const m of X.misses)if(!m.ocr&&!m.unsure&&o[catOf(m.cat)]?.man)o[catOf(m.cat)].ng++;
   return Object.values(o).map(g=>({...g,n:Math.max(g.n,g.ng),acc:1-g.ng/Math.max(g.n,g.ng,1)}))}
 const chart=(rows,cap)=>`<div class="chart">${rows.sort((a,b)=>a.acc-b.acc||b.n-a.n).map(g=>`<div class="r"><span>${esc(g.k)}</span><i><b style="width:${Math.round(g.acc*100)}%"></b></i><span>${Math.round(g.acc*100)}%</span><small>${g.n}問中${g.n-g.ng}問正解${g.avg?'、平均'+g.avg+'秒':''}</small></div>`).join('')||`<p class="s">${cap||'まだ記録がありません。'}</p>`}</div>`;
+const NAME={'語の形を選ぶ':'品詞・語形を選ぶ問題','意味の合う語を選ぶ':'単語の意味で選ぶ問題','つなぐ語を選ぶ':'前置詞・接続詞などの問題','文法の語を選ぶ':'代名詞・数量などの問題','空所の直前':'空所の直前で決まる','空所の直後':'空所の直後で決まる','前後の両方':'空所の前後で決まる','文全体の意味':'文全体を読んで決まる'},nm=v=>NAME[v]||v||'';
 const active=()=>X.trends.filter(t=>!t.cleared).sort((a,b)=>(b.state==='sure')-(a.state==='sure')||b.n-a.n);
 const need=t=>t.state==='sure'?4:2, size=t=>t.state==='sure'?5:2;
-const prog=t=>`<div class="prog"><span aria-hidden="true">${Array.from({length:need(t)},(_,i)=>`<i class="${i<t.streak?'on':''}"></i>`).join('')}</span>あと${need(t)-t.streak}問続けて正解すると${t.state==='sure'?'クリア':'消えます'}</div>`;
-const trendCard=(t,top)=>`<div class="${top?'hero':'card'}"><p class="tag">${t.state==='sure'?'はっきりした傾向':'仮の見立て'}</p>${top?`<h1>${esc(t.t)}</h1>`:`<h2>${esc(t.t)}</h2>`}<p>${esc(t.cause)}</p><p class="s">根拠: ${esc(t.ev)}</p>${prog(t)}<div class="row"><button class="${top?'pri':''}" data-a="trend" data-id="${esc(t.id)}">${t.state==='sure'?'この傾向を5問練習する':'2問で確かめる'}</button>${t.state==='sure'?'':`<button data-a="trend5" data-id="${esc(t.id)}">5問練習する</button>`}</div></div>`;
+const prog=t=>`<div class="prog"><span aria-hidden="true">${Array.from({length:need(t)},(_,i)=>`<i class="${i<t.streak?'on':''}"></i>`).join('')}</span>あと${need(t)-t.streak}問続けて正解すれば${t.state==='sure'?'クリア':'、心配ありません'}</div>`;
+const trendCard=(t,top)=>`<div class="${top?'hero':'card'}"><p class="tag">${t.state==='sure'?'くり返している間違い方':'まだ可能性の段階'}</p>${top?`<h1>${esc(t.t)}</h1>`:`<h2>${esc(t.t)}</h2>`}<p>${esc(t.cause)}</p>${t.ex?`<p class="ex">${esc(t.ex)}</p>`:''}<p class="s">${esc(t.ev)}</p>${prog(t)}<div class="row"><button class="${top?'pri':''}" data-a="trend" data-id="${esc(t.id)}">${t.state==='sure'?'この傾向を5問練習する':'2問で確かめる'}</button>${t.state==='sure'?'':`<button data-a="trend5" data-id="${esc(t.id)}">5問練習する</button>`}</div></div>`;
 function drawHome(){const T=active(),qs=allQs(),n=qs.length,ng=qs.filter(q=>q.ok===0).length,due=dueWords().length,stale=n>0&&(!advice?.qs||advice.qs!==n),sec=qs.filter(q=>q.sec),avg=sec.length?Math.round(sec.reduce((a,q)=>a+q.sec,0)/sec.length):0;
   const err=anaErr?`<div class="card"><b class="need">分析が終わっていません</b><p style="margin:4px 0 0">${esc(anaErr)} 記録は保存できています。もう一度押してください。</p></div>`:'';
   const btn=`<button class="${T.length?'':'pri'}" data-a="advise">${advice?.qs?'傾向を分析し直す':'傾向を分析する'}</button>`;
   const lead=T.length?trendCard(T[0],1):n?`<div class="hero"><h1>${stale?`${n}問の記録がたまっています`:'いま目立つ傾向はありません'}</h1><p>${stale?'正解した問題や解答時間も合わせて、間違え方の傾向を分析します。':'次のセットを解いて記録すると、また分析します。好きな項目の問題を作って練習することもできます。'}</p><div class="row">${stale?btn:'<a class="btn pri" href="#record">次のセットを記録する</a><a class="btn" href="#train">問題を作る</a>'}</div></div>`
     :`<div class="hero"><h1>まず1セット、記録してみましょう</h1><p>問題ページと答えの画像を選ぶと、間違え方の傾向を分析し、その傾向に合わせた問題を作れるようになります。</p><div class="row"><a class="btn pri" href="#record">記録する</a><a class="btn" href="#train">先に問題を解く</a></div></div>`;
-  const many=f=>{const g=group(qs,f);return g.reduce((a,x)=>a+x.n,0)>=10?g:[]},ty=many(q=>q.type),cl=many(q=>q.clue); // a handful of questions says nothing yet
+  const many=f=>{const g=group(qs,f);return g.reduce((a,x)=>a+x.n,0)>=10?g:[]},ty=many(q=>nm(q.type)),cl=many(q=>nm(q.clue)); // a handful of questions says nothing yet
   $('v-home').innerHTML=`${err}${lead}${due?`<div class="li" style="margin-bottom:8px"><div>今日復習する単語が<b>${due}語</b>あります</div><button data-a="drill">復習する</button></div>`:''}
-<div class="two gap"><div>${T.length>1?`<h2>ほかの傾向</h2>${T.slice(1,4).map(t=>trendCard(t)).join('')}`:''}${advice?.good&&n?`<h2>安定しているところ</h2><p>${esc(advice.good)}</p>`:''}${n&&(T.length||!stale)?`<p class="s">${stale?'まだ分析に入れていない記録があります。':md(advice.at)+'に分析しました。記録を保存すると自動で更新します。'}</p>${btn}`:''}
-${ty.length?`<h2 class="gap">問われ方で見る</h2>${chart(ty)}`:''}${cl.length?`<h2 class="gap">手がかりの場所で見る</h2>${chart(cl)}`:''}</div>
+<div class="two gap"><div>${T.length>1?`<h2>ほかの傾向</h2>${T.slice(1,4).map(t=>trendCard(t)).join('')}`:''}${advice?.good&&n?`<h2>得意なところ</h2><p>${esc(advice.good)}</p>`:''}${n&&(T.length||!stale)?`<p class="s">${stale?'まだ分析に入れていない記録があります。':md(advice.at)+'に'+({complex:'最上位の',default:'標準の',quick:'軽量の'}[advice.tier]||'')+'AIモデルで分析しました。記録を保存すると自動で更新します。'}</p>${btn}`:''}
+${ty.length?`<h2 class="gap">問題のタイプ別の正答率</h2>${chart(ty)}`:''}${cl.length?`<h2 class="gap">ヒントの位置別の正答率</h2>${chart(cl)}`:''}</div>
 <div><h2>文法項目ごとの正答率</h2>${n?`<p class="s">${n}問中${n-ng}問正解${avg?`、1問平均${avg}秒(目安20秒)`:''}</p>`:''}${chart(byCat(),'記録すると、ここに項目ごとの正答率が出ます。')}</div></div>`}
 async function analyze(fresh){if(!canSave())return;
   const solved=fresh?[fresh.doc,...X.solved.filter(s=>s.id!==fresh.doc.id)]:X.solved,qs=allQs(solved),n=qs.length;if(!n)return;
@@ -330,33 +332,41 @@ async function analyze(fresh){if(!canSave())return;
 全${n}問、不正解${qs.filter(q=>q.ok===0).length}問。
 集計 [名前,解いた数,不正解数,平均秒]
 文法項目: ${JSON.stringify(G(q=>q.sub))}
-問われ方: ${JSON.stringify(G(q=>q.type))}
-手がかりの場所: ${JSON.stringify(G(q=>q.clue))}
-問題ごとの記録(新しい順) [項目,問われ方,手がかり,結果,秒,他の受験者の正答率%,取り違え,正解の根拠,出どころ]
-${JSON.stringify(qs.slice(0,250).map(q=>[q.sub,q.type||'',q.clue||'',q.ok===1?'正解':q.ok===0?'不正解':'あやふやな正解',Math.round(q.sec||0),q.rate||'',q.mix||'',q.key||'',q.src]))}
+問題のタイプ: ${JSON.stringify(G(q=>nm(q.type)))}
+ヒントの位置: ${JSON.stringify(G(q=>nm(q.clue)))}
+問題ごとの記録(新しい順) [項目,問題のタイプ,ヒントの位置,結果,秒,他の受験者の正答率%,取り違え,正解の根拠,出どころ]
+${JSON.stringify(qs.slice(0,250).map(q=>[q.sub,nm(q.type),nm(q.clue),q.ok===1?'正解':q.ok===0?'不正解':'あやふやな正解',Math.round(q.sec||0),q.rate||'',q.mix||'',q.key||'',q.src]))}
 今回間違えた問題の選択肢: ${JSON.stringify((fresh?.wrong||[]).map(m=>({選択肢:m.ch,選んだ答え:m.mine,正解:m.correct,項目:m.sub})))}
 いま練習中の傾向: ${JSON.stringify(T.map((t,i)=>({id:'t'+i,傾向:t.t,原因:t.cause})))}
 最近クリアした傾向: ${JSON.stringify(done.map(t=>t.t))}
 見方:
-- 文法項目の名前で分けるだけで終わらせない。問われ方、手がかりの場所、取り違えの中身、時間を重ねて、項目をまたぐ共通点を探す。
+- 文法項目の名前で分けるだけで終わらせない。問題のタイプ、ヒントの位置、取り違えの中身、時間を重ねて、項目をまたぐ共通点を探す。
 - 正解でも本人の平均の1.5倍以上かかった問題は、迷った証拠として数える。他の受験者の正答率が高いのに間違えた問題は優先し、低い問題は割り引く。
 - 傾向は、根拠となる問題が2問以上あるものだけ。1問だけの間違いは傾向にしない。問題番号や個別の問題文には触れない。
 - 「時間を意識する」「復習する」のような、問題を作って練習できないものは傾向にしない。
 - 見つからなければ傾向の行は書かない。無理に作らない。多くて3つ、直すと効果が大きい順。
 - 練習中の傾向と同じ内容ならそのidを使って書き直す。もう当てはまらなければdropにする。クリアした傾向は、その後に新しい根拠がある時だけ出す。
 分類の名前: ${CN.slice(0,-1).flatMap(c=>CATS[c]).join(' / ')}
-答え方: 1行に1つのJSONオブジェクトだけを書く。前置き、配列、コードブロックは付けない。文字列の中で " は使わず、引用には「」を使う。
-{"id":"練習中のidか空","t":"何と何で、どう間違えるか。22字以内","cause":"共通する原因。何を見て選んでしまっているか。70字以内","ev":"根拠。件数と時間や割合。60字以内","n":根拠の問題数,"how":"問題を見てから答えるまでに確認する手順を順番に。120字以内","make":"この傾向だけを鍛える問題の作り方。空所の前後の形、正解と誤答の選択肢の組み合わせを具体的に。150字以内","subs":["分類の名前を1〜4個"]}
+文章の書き方(とても大事):
+- 塾の先生が、生徒本人に口頭で説明するような自然な日本語にする。「です・ます」で書き、読んですぐ意味がわかること。
+- 短く詰め込まない。助詞を省いたり、名詞をつなげて縮めたりしない。1文に言うことは1つ。
+- 「語幹」「抽象」「派生語」「本人」「誤答」などの硬い言葉や、「人向け」「物向け」のような造語を使わない。品詞名など、参考書で普通に見る言葉は使ってよい。
+- 数字は意味がわかる形で書く。「正答率68%」とだけ書かず「ほかの受験者の約7割が正解している問題です」のようにする。
+- 書いた後に声に出して読むつもりで見直し、不自然なら書き直す。
+悪い例: 「前置詞と接続詞の後続形の判別不全」「不正解2問(正答率61%と64%)。1問は48秒で本人平均の2.4倍。」
+良い例: t「前置詞と接続詞を、意味だけで選んでいる」 cause「訳すとどちらも合いそうに見えるときに、後ろの形を確かめずに選んでいるようです。」 ex「despite the rain(後ろは名詞) / although it rained(後ろは主語と動詞)」 ev「間違えた4問のうち2問がこの形でした。どちらも、ほかの受験者の6割以上が正解しています。」 how「1. 空所の後ろを見る。\\n2. 名詞だけなら前置詞、主語と動詞があれば接続詞を選ぶ。\\n3. 最後に意味を確かめる。」
+答え方: 1行に1つのJSONオブジェクトだけを書く。前置き、配列、コードブロックは付けない。文字列の中で " は使わず、引用には「」を使う。改行は\\nと書く。
+{"id":"練習中のidか空","t":"見出し。何をどう間違えやすいか、30字くらいまで","cause":"なぜ間違えるのか。1〜2文","ex":"違いが一目でわかる短い英語の対比と日本語の説明。自作し、記録にある語は使わない","ev":"そう考えた理由。1〜2文","n":根拠の問題数,"how":"見分け方。2〜3段階、1段階1文","make":"この傾向だけを鍛える問題の作り方。空所の前後の形、正解と誤答の選択肢の組み合わせを具体的に(出題者向けなので硬くてよい)","subs":["分類の名前を1〜4個"]}
 {"drop":"id"}
-{"good":"安定している所。件数を添えて50字以内。無ければ空"} を最後に必ず1行`,{lines:true,tier:'complex',progress:()=>'分析を書いています…'});
-  const got=parseLines(raw);anaErr=got.length?'':lastErr==='cancelled'?'分析を中止しました。':(ERR[lastErr]||'AIの分析を受け取れませんでした。')+' (原因: '+(lastErr||(raw?'形式違い':'応答なし'))+')';
+{"good":"得意な所を件数つきで1〜2文。無ければ空"} を最後に必ず1行`,{lines:true,tier:'complex',progress:()=>'分析を書いています…'});
+  const tier=lastTier,got=parseLines(raw);anaErr=got.length?'':lastErr==='cancelled'?'分析を中止しました。':(ERR[lastErr]||'AIの分析を受け取れませんでした。')+' (原因: '+(lastErr||(raw?'形式違い':'応答なし'))+')';
   if(got.length){const S=(v,l)=>String(v||'').slice(0,l),old=id=>T[/^t\d+$/.test(id)?+id.slice(1):-1];let k=0;
     for(const x of got){if(x.drop){const t=old(x.drop);if(t)await write(list('trends').doc(t.id),'delete');continue}
       const subs=(Array.isArray(x.subs)?x.subs:[]).filter(s=>SUBCAT[s]&&s!=='その他').slice(0,4);if(!x.t||!x.how||!x.make||!(x.n>=2)||!subs.length||k>=3)continue;k++;
-      const t=old(x.id),o={t:S(x.t,60),cause:S(x.cause,200),ev:S(x.ev,200),n:Math.floor(x.n),how:S(x.how,300),make:S(x.make,400),subs};
+      const t=old(x.id),o={t:S(x.t,60),cause:S(x.cause,200),ex:S(x.ex,200),ev:S(x.ev,200),n:Math.floor(x.n),how:S(x.how,300),make:S(x.make,400),subs};
       if(t)await write(list('trends').doc(t.id),'update',{...o,state:t.state==='sure'||o.n>=5?'sure':'maybe'});
       else await write(list('trends').doc(),'set',{...o,state:o.n>=5?'sure':'maybe',streak:0,cleared:0,at:Date.now()})}
-    await write(own('advice'),'set',{at:Date.now(),good:S(got.find(x=>typeof x.good==='string')?.good,150),qs:n})}
+    await write(own('advice'),'set',{at:Date.now(),good:S(got.find(x=>typeof x.good==='string')?.good,150),qs:n,tier})}
   drawHome()}
 // one JSON object per line, so a single broken line does not lose the rest
 function parseLines(t){const out=[];for(const l of String(t||'').split('\n')){const a=l.indexOf('{'),b=l.lastIndexOf('}');if(a<0||b<a)continue;try{const x=JSON.parse(l.slice(a,b+1));if(x&&typeof x==='object')out.push(x)}catch{}}return out}
@@ -386,8 +396,9 @@ async function make(w=what,n=cfg.n){if(!canSave())return;const P=plan(w,n),t=w.s
 - 狙いの番号がある問題は、その作り方に従い、学習者が間違えやすい誤答を必ず入れる。同じ形が続いて答えが読めないよう、正解になる側も入れ替える。
 - 取り違えやすいものがあれば、その誤答を選択肢に含める。
 - 次の学習中の単語を、不自然にならない範囲で文のどこかに使う: ${JSON.stringify(ws)}
-- wは各選択肢が正解・不正解である理由を日本語で各45字以内。選択肢の記号(AやB)には触れない。
-- jaは文全体の訳。tipは20秒で解くための見分け方を50字以内。
+- wは各選択肢が正解・不正解である理由を日本語の1文で。選択肢の記号(AやB)には触れない。
+- jaは文全体の自然な訳。tipは20秒で解くための見分け方を1文で。
+- 日本語はすべて、先生が生徒に話すような自然な文にする。名詞をつなげて縮めない。
 答え方: 1行に1問、JSONオブジェクトだけを書く。前置き、配列、コードブロックは付けない。日本語の中で " は使わず「」を使う。
 {"i":0,"q":"... _____ ...","c":["","","",""],"a":正解の番号0〜3,"w":["","","",""],"ja":"","tip":""}`,{lines:true,progress:x=>'問題を作っています… '+(x.match(/"tip"/g)||[]).length+'/'+P.length});
   if(!raw)return;const seen=new Set();
@@ -407,7 +418,7 @@ const newQ=()=>Object.assign(Q,{pick:null,t0:Date.now(),ms:0,flag:false});
 setInterval(()=>{const c=$('clock');if(c&&Q&&Q.pick==null){const s=Math.floor((Date.now()-Q.t0)/1000);c.textContent=s+'秒';c.className=s>20?'need':''}},500);
 const sentence=(q,fill)=>q.split(/(_{2,}|[A-Za-z][A-Za-z'’-]*)/).map(t=>/^_{2,}$/.test(t)?`<b>${esc(fill)}</b>`:/^[A-Za-z]{3}/.test(t)?`<button data-a="tapw" data-w="${esc(t)}" class="${Q?.added[t]?'on':''}">${esc(t)}</button>`:esc(t)).join('');
 function drawQuiz(){const v=$('v-quiz');if(Q.i>=Q.items.length){drawResult();return}
-  if(!Q.begun){v.innerHTML=`<p class="s">始める前に30秒だけ</p><h1>${esc(Q.label)}</h1><div class="hero"><h2>見分ける手順</h2><p style="font-size:18px;margin:0">${esc(Q.lesson)}</p></div><button class="pri" data-a="begin">${Q.items.length}問を始める</button>`;return}
+  if(!Q.begun){v.innerHTML=`<p class="s">始める前に30秒だけ</p><h1>${esc(Q.label)}</h1><div class="hero"><h2>見分け方</h2><p style="font-size:18px;margin:0;white-space:pre-line">${esc(Q.lesson)}</p></div><button class="pri" data-a="begin">${Q.items.length}問を始める</button>`;return}
   const q=Q.items[Q.i],p=Q.pick;
   v.innerHTML=`<div class="row s"><span>${Q.i+1}/${Q.items.length}問</span><span id="clock">${p==null?'0秒':Math.round(Q.ms/1000)+'秒'}</span><a href="#home" style="margin-left:auto;color:inherit;padding:10px 0">中断する</a></div>
   <p class="en">${p==null?esc(q.q):sentence(q.q,q.c[q.a])}</p>${choices(q.c,p,q.a,q.w)}
