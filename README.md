@@ -27,6 +27,7 @@ TOEIC Part 5の解答記録から間違え方の傾向を分析し、その傾�
 - `tests/unread.js`: 自分の答えが読めなかった時の入力の確認。`node tests/unread.js`
 - `tests/lot.js`: 1回分のまとめと、増えた分だけの分析の確認。`node tests/lot.js`
 - `tests/talk.js`: 1問について話し合い、説明を直す流れの確認。`node tests/talk.js`
+- `tests/nav.js`: 全画面のボタンが反応するか、「戻る」が正しい画面へ戻るかの確認。`node tests/nav.js`
 - `tests/chat.js`: 分析について質問するチャットの確認。`node tests/chat.js`
 - `tests/again.js`: 前の版の記録と、同じ解答画面の読み直しの確認。`node tests/again.js`
 - `tests/miss.js`: 間違いの一覧と1問のページの確認。`node tests/miss.js`

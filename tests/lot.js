@@ -8,12 +8,12 @@ __store[L+'solved/old']={at,by:{},q,sec:9,timed:300};__store[L+'misses/o9']={at,
 // 前の版が残した分析の記録(どこまで読んだかの控えが無い)
 __store[B+'advice']={at:at+9000,good:'前から得意',qs:300,tier:'complex'};
 __store[L+'trends/t']={at,t:'形の似た語を取り違えている',cause:'原因',ex:'a(b) / c(d)',ev:'理由',n:2,how:'x',make:'x',subs:['副詞を入れる'],from:[{no:'7',sub:'時制',ok:0,sec:11,src:'テキスト',at},{no:'20',sub:'副詞を入れる',ok:1,sec:12,src:'テキスト',at}],state:'maybe',streak:1,cleared:0};
-window.lotPrompts=[];const use=claude.use;claude.use=async n=>{const v=await use(n);if(n!=='sample')return v;const w=async(q,o)=>{if(!/講師です/.test(q))return v(q,o);lotPrompts.push([q,o]);await new Promise(r=>setTimeout(r,60));if(window.cutOff){window.cutOff=0;throw{code:'network',text:'{"lot":"L0","sum":"途中まで届いたまとめです。"}'}}
+window.lotPrompts=[];const use=claude.use;claude.use=async n=>{const v=await use(n);if(n!=='sample')return v;const w=async(q,o)=>{if(!/講師です/.test(q))return v(q,o);lotPrompts.push([q,o]);do await new Promise(r=>setTimeout(r,60));while(window.wait);if(window.cutOff){window.cutOff=0;throw{code:'network',text:'{"lot":"L0","sum":"途中まで届いたまとめです。"}'}}
 return{modelTierApplied:o.modelTier,text:[...(q.includes('1回分の解答')?[{lot:'L0',sum:'前の版の回のまとめです。'}]:q.includes('前の分析の後に増えた')?[{id:'t0',rows:[0,0,99]},{row:0,mix:'quick と quickly',key:'動詞を説明するからです。'},{lot:'L0',sum:'副詞の問題で間違えました。前の回より少し時間がかかっています。'},{good:''}]:[{good:'全部から見た得意'}])].map(x=>JSON.stringify(x)).join('\n')}};w.limits=v.limits;w.json=v.json;return w}});
 await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(250);const W=(n=80)=>p.waitForTimeout(n),D=k=>p.evaluate(k=>__store['data/users/u1/'+k],k),find=async k=>(await p.evaluate(k=>Object.entries(__store).filter(([x])=>x.includes('/'+k+'/')),k)),txt=s=>p.textContent(s);
 A.doesNotMatch(await txt('#v-home'),/新しい\d+問/);const save=async()=>{await p.click('nav a[href="#record"]');await p.setInputFiles('#photo',{name:'a.png',mimeType:'image/png',buffer:Buffer.from('x')});await p.waitForSelector('[data-a=savedrafts]');await p.click('[data-a=savedrafts]')};
 // 保存すると、その回のページで結果を見られる
-await save();await W(30);A.match(await txt('#v-miss'),/2問中1問正解.*正答率は50%で、前の回は99%でした.*分析しています/s);await W(600);
+await p.evaluate(()=>window.wait=1);await save();await p.waitForSelector('#v-miss:has-text("分析しています")');A.match(await txt('#v-miss'),/2問中1問正解.*正答率は50%で、前の回は99%でした.*分析しています/s);await p.evaluate(()=>window.wait=0);await p.waitForSelector('#v-miss:has-text("副詞の問題で間違えました")');await W(200);
 const page=await txt('#v-miss');A.match(page,/この回のまとめ副詞の問題で間違えました.*この回で間違えた分野.*品詞.*この回に出た傾向形の似た語.*間違えた問題.*quick と quickly/s);await p.screenshot({path:S+'l-page.png',fullPage:true});
 // 渡すのは増えた2問と、まだ傾向に入っていない間違いだけ。写真は渡さない
 const [q,o]=await p.evaluate(()=>[lotPrompts[0][0],!!lotPrompts[0][1].images]);A.equal(o,false);A.match(q,/増えた2問だけ/);A.match(q,/まだどこにも入っていない間違い/);A.doesNotMatch(q,/つながっている間違い|字以内|undefined|\$\{/);A.match(q,/全302問/);
