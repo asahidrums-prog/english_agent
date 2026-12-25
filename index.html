@@ -158,7 +158,7 @@ let rest=[],marks='',readErr='',unsureSide=false; // photos not read to the end 
 const pageOf=new Map(); // draft key -> its photo, in memory only
 async function loadPhotos(input){const fs=[...input.files],out=[];let lost=0;if(fs.length>20)toast('一度に選べるのは20枚までです。最初の20枚を読みます。');for(const f of fs.slice(0,20))try{out.push(new File([await f.arrayBuffer()],f.name,{type:f.type}))}catch{lost++}input.value='';if(lost)toast(lost+'枚の写真を開けませんでした。もう一度選んでください。');return out}
 $('photo').onchange=async e=>{if(!e.target.files.length)return;if(ctl){e.target.value='';toast('いま別の処理をしています。');return}
-  const fs=await loadPhotos(e.target);if(!fs.length)return;rest=fs;marks='';unsureSide=false;readPhotos()};
+  const fs=await loadPhotos(e.target);if(!fs.length)return;rest=fs;marks='';unsureSide=notSame=false;readPhotos()};
 // answers were in none of the photos: solve just those questions, from their page
 async function solveMissing(s,my){const lack=new Map();for(const d of drafts){const f=pageOf.get(d.k);if(f&&!d.correct)lack.has(f)?lack.get(f).push(d.no):lack.set(f,[d.no])}
   if(!lack.size)return;$('busy').firstElementChild.textContent='正解が載っていない問題を、AIが解いています…';$('busy').hidden=false;
@@ -178,7 +178,7 @@ async function readPhotos(){
   let at=0;const worker=async()=>{while(at<todo.length&&!stop&&!my.signal.aborted)await one(todo[at++])};await Promise.all([worker(),worker()]);
   // then one more round, one by one, for photos whose answer broke off
   for(const f of left())if(!stop&&!my.signal.aborted&&states.get(f)?.again){if(states.get(f).broke)await new Promise(r=>setTimeout(r,1500));if(!my.signal.aborted)await one(f)}
-  rest=left();if(!rest.length&&!my.signal.aborted)await solveMissing(s,my);
+  rest=left();if(!rest.length&&!my.signal.aborted&&!sameSet(true))await solveMissing(s,my); // no need to solve questions whose answers are saved
   if(ctl===my){ctl=null;$('busy').hidden=true}
   drafts.sort((a,b)=>(+a.no||1e6)-(+b.no||1e6));keep();drawDrafts();
   if(stop&&stop!=='cancelled')toast(ERR[stop]||'AIとの通信に失敗しました。残りは「続きを読み取る」で続けられます。');
@@ -274,7 +274,14 @@ const orphanBox=()=>{const o=orphans(),w=o.filter(missed),nc=o.filter(a=>a.mine&
 const head=()=>{const a=drafts.filter(d=>d.ocr&&(d.mine||d.on)),w=drafts.filter(d=>d.on&&!right(d));return `<h2 class="gap">${a.length?`${a.length}問中${a.length-w.filter(d=>d.ocr).length}問正解`:'内容を確認して保存'}</h2>${w.length?`<p>間違いは ${w.map(d=>`<b>問${esc(d.no||'?')}</b>${d.mine&&d.correct?`(${esc(d.mine)}→${esc(d.correct)})`:''}`).join('、')}。合っていれば、そのまま保存してください。</p>`:''}<div class="row" style="margin-bottom:18px"><button class="pri" data-a="savedrafts">保存して傾向を分析する</button><button data-a="cleardrafts">すべて取り消す</button></div>`};
 const restBox=()=>{const no=ranges(drafts.filter(d=>d.ocr&&!d.mine).map(d=>d.no)),why=!readErr?'':readErr==='rate_limited'?'Claudeの利用上限か混雑で止まりました。少し待ってから続けてください。':SOFT.slice(2).includes(readErr)?'AIがこの写真を受け付けませんでした。撮り直してみてください。':'AIとの通信が途中で切れました。';
   return `<div class="card gap"><b>あと${rest.length}枚、読み取りが終わっていません</b><p style="margin:4px 0 12px">${why}ほかの写真の内容は残っています。${no?`まだ答えがわからないのは、問${no}です。`:''}</p><div class="row"><button class="pri" data-a="readmore">続きを読み取る</button><button data-a="skiprest">ここまでの内容で進む</button></div>${readErr?`<p class="s" style="margin:12px 0 0">原因の記録: ${esc(readErr)}</p>`:''}</div>`};
-function drawDrafts(){$('drafts').innerHTML=(unsureSide?`<div class="card gap"><b>自分の答えか正解か、見分けにくい画像がありました</b><p style="margin:4px 0 12px">いまは自分の答えとして入れています。</p><div class="row"><button data-a="sideok">自分の答えで合っている</button><button data-a="sideswap">これは正解の一覧</button></div></div>`:'')+(rest.length?'':orphanBox())+(rest.length&&!ctl?restBox():(!drafts.length&&!cands.length?'':`${head()}${drafts.some(unread)?`<div class="card"><b>${drafts.filter(unread).length}問は、自分の答えを読み取れませんでした</b><p style="margin:4px 0 12px">${marks&&!results.some(a=>a.mine)?'AIに見えたもの: '+esc(marks)+' ':''}答えがわからないのは、問${ranges(drafts.filter(unread).map(d=>d.no))}です。ノートやアプリの成績画面など、答えが載った画像を追加で選ぶと自動で入ります。下で答えを押しても、正解かどうかを自動で分けます。間違えた問題だけ先に選び、残りをまとめて正解にもできます。</p><button data-a="allright">残りは全部正解だった</button></div>`:''}${drafts.filter(d=>!fold(d)&&look(d)).map(card).join('')}${drafts.some(d=>!fold(d)&&!look(d))?`<details class="card" data-fold="wrong" ${fixOpen?'open':''}><summary>間違えた問題の読み取りを直す</summary><div style="margin-top:14px">${drafts.filter(d=>!fold(d)&&!look(d)).map(card).join('')}</div></details>`:''}${drafts.some(fold)?`<details class="card" data-fold="right" ${foldOpen?'open':''}><summary>正解した問題 ${drafts.filter(fold).length}問</summary><div style="margin-top:14px">${drafts.filter(fold).map(card).join('')}</div></details>`:''}
+// question pages without answers that belong to a set already saved: offer to just add the missing text
+let notSame=false;
+function sameSet(reading){if(notSame||!reading&&(rest.length||ctl))return null;const un=drafts.filter(d=>d.ocr&&!d.id&&!d.mine&&d.ch?.length===4),by=new Map();
+  for(const d of un)for(const m of X.misses)if(m.ocr&&!m.text&&fits(d,m,false)){const s=lotOf(m);if(s){if(!by.has(s))by.set(s,[]);by.get(s).push([d,m]);break}}
+  const [s,hits]=[...by].sort((a,b)=>b[1].length-a[1].length)[0]||[];return s?{s,hits,held:hits.some(([d])=>pageOf.has(d.k)),drop:un.filter(d=>rowsOf(s).some(r=>r.no===d.no))}:null}
+const sameCard=x=>`<div class="hero gap" id="same"><h2>この問題は、${mdt(x.s.at)}の記録と同じです</h2><p>答えはもう保存できています。足りないのは、間違えた${x.hits.length}問の問題文だけです。</p><div class="row">${x.held?'<button class="pri" data-a="sameok">問題文だけ入れる</button>':'<label class="btn pri" for="qphoto">写真を選んで問題文だけ入れる</label>'}<button data-a="sameno">新しく解いた分として続ける</button></div></div>`;
+function drawDrafts(){const same=sameSet();if(same){$('drafts').innerHTML=sameCard(same);return}
+  $('drafts').innerHTML=(unsureSide?`<div class="card gap"><b>自分の答えか正解か、見分けにくい画像がありました</b><p style="margin:4px 0 12px">いまは自分の答えとして入れています。</p><div class="row"><button data-a="sideok">自分の答えで合っている</button><button data-a="sideswap">これは正解の一覧</button></div></div>`:'')+(rest.length?'':orphanBox())+(rest.length&&!ctl?restBox():(!drafts.length&&!cands.length?'':`${head()}${drafts.some(unread)?`<div class="card"><b>${drafts.filter(unread).length}問は、自分の答えを読み取れませんでした</b><p style="margin:4px 0 12px">${marks&&!results.some(a=>a.mine)?'AIに見えたもの: '+esc(marks)+' ':''}答えがわからないのは、問${ranges(drafts.filter(unread).map(d=>d.no))}です。ノートやアプリの成績画面など、答えが載った画像を追加で選ぶと自動で入ります。下で答えを押しても、正解かどうかを自動で分けます。間違えた問題だけ先に選び、残りをまとめて正解にもできます。</p><button data-a="allright">残りは全部正解だった</button></div>`:''}${drafts.filter(d=>!fold(d)&&look(d)).map(card).join('')}${drafts.some(d=>!fold(d)&&!look(d))?`<details class="card" data-fold="wrong" ${fixOpen?'open':''}><summary>間違えた問題の読み取りを直す</summary><div style="margin-top:14px">${drafts.filter(d=>!fold(d)&&!look(d)).map(card).join('')}</div></details>`:''}${drafts.some(fold)?`<details class="card" data-fold="right" ${foldOpen?'open':''}><summary>正解した問題 ${drafts.filter(fold).length}問</summary><div style="margin-top:14px">${drafts.filter(fold).map(card).join('')}</div></details>`:''}
 ${cands.length?`<fieldset style="margin:20px 0"><legend>単語ストックに入れる語</legend><div class="pick">${cands.map((c,i)=>`<label><input type="checkbox" id="cand-${i}" data-cand="${i}" ${c.on?'checked':''}><span>${esc(c.en)}</span></label>`).join('')}</div></fieldset>`:''}`))}
 $('drafts').addEventListener('input',e=>{const t=e.target;if(t.dataset.cand){cands[+t.dataset.cand].on=t.checked;keep();return}
   const d=drafts.find(x=>x.k===t.dataset.k);if(!d)return;const f=t.dataset.f;d[f]=t.type==='checkbox'?t.checked:t.value;
@@ -529,7 +536,7 @@ ${JSON.stringify(ms.map(m=>({番号:m.no,選択肢にある語:(m.ch?.length===4
 ${STYLE}`;
 const plain=x=>String(x).toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ').trim();
 // same number is not enough: every set starts at 1 again, so the words must match too
-function fits(o,m,only){if(String(o.no)!==m.no)return false;const w=m.ch?.length===4?m.ch:mixWords(m);if(!w)return only;const c=o.ch.map(plain);return w.every(x=>c.includes(plain(x)))}
+function fits(o,m,only){if(String(o.no)!==m.no)return false;const w=m.ch?.length===4?m.ch:mixWords(m);if(!w)return only;const c=o.ch.map(plain),hit=w.filter(x=>c.includes(plain(x))).length;return hit>=(w.length===4?3:w.length)}
 async function fillText(files,ms,{signal,only,trust,why}={}){const s=await sampleP,left=new Map(ms.map(m=>[m.id,m]));let n=0,err='';if(!s)return{n,err:'none'};
   let at=0,stop=false;const work=async()=>{while(at<files.length&&left.size&&!stop&&!signal?.aborted){const f=files[at++];let text='';try{text=(await s(TEXT([...left.values()],why),{images:[f],signal,cache:false,...(why?{}:{effort:'low'})})).text}catch(e){err=e?.code||'unknown';text=e?.text||'';if(err==='cancelled')return}
     for(const o of parseLines(text)){if(o.no==null||typeof o.q!=='string'||!Array.isArray(o.ch)||o.ch.length!==4)continue;o.ch=o.ch.map(x=>String(x).slice(0,80));
@@ -542,8 +549,8 @@ async function fillText(files,ms,{signal,only,trust,why}={}){const s=await sampl
 const rowNew=m=>{const s=lotOf(m);return!!s&&rowsOf(s).some((x,i)=>x.no===m.no&&isNew({...x,id:s.id,i,at:s.at,v:s.v||0}))};
 const lacking=()=>X.misses.filter(m=>!m.text&&m.no&&m.correct);
 $('qphoto').onchange=async e=>{if(!e.target.files.length)return;const fs=await loadPhotos(e.target);if(!fs.length||!canSave())return;if(ctl){toast('いま別の処理をしています。');return}
-  const only=missId(),my=ctl=new AbortController();$('busy').firstElementChild.textContent='写真から問題文を探しています…';$('busy').hidden=false;
-  const ms=lacking(),r=await fillText(fs,ms,{signal:my.signal,only,why:ms.some(m=>!m.key&&!rowNew(m))});for(const id of[...waiting.keys()])if(X.misses.find(m=>m.id===id)?.text)waiting.delete(id);tidy();if(ctl===my){ctl=null;$('busy').hidden=true}draw();if(r.err==='cancelled')return;if(ms.some(m=>m.text&&rowNew(m)))setTimeout(analyze); // these were waiting for their text
+  const same=sameSet(),only=missId(),my=ctl=new AbortController();$('busy').firstElementChild.textContent='写真から問題文を探しています…';$('busy').hidden=false;
+  const ms=lacking(),r=await fillText(fs,ms,{signal:my.signal,only,why:ms.some(m=>!m.key&&!rowNew(m))});for(const id of[...waiting.keys()])if(X.misses.find(m=>m.id===id)?.text)waiting.delete(id);tidy();if(ctl===my){ctl=null;$('busy').hidden=true}if(r.n&&same){const gone=new Set(same.drop.map(d=>d.k));drafts=drafts.filter(d=>!gone.has(d.k));if(!drafts.length)cands=[];keep();drawDrafts();go('l-'+same.s.id)}draw();if(r.err==='cancelled')return;if(ms.some(m=>m.text&&rowNew(m)))setTimeout(analyze); // these were waiting for their text
   toast(r.n?r.n+'問に問題文を入れました':r.err?ERR[r.err]||'AIとの通信に失敗しました。もう一度試してください。':'この写真には、間違えた問題が見つかりませんでした。別のページを選んでください。')};
 
 // photos stay on this device only until the wrong questions' text is copied out, so a reload or a failed copy can be picked up again
@@ -552,7 +559,7 @@ const shelf=async(mode,fn)=>{try{const s=(await shelfOpen()).transaction('p',mod
 const pidOf=new WeakMap(),waiting=new Map(); // photo -> its id; mistake id -> the photo its text is still to be copied from
 const shelve=(f,miss)=>shelf('readwrite',s=>s.put({id:pidOf.get(f),blob:f,at:Date.now(),miss:miss||[]}));
 async function tidy(){const live=new Set([...drafts.map(d=>d.pg),...[...waiting.values()].map(f=>pidOf.get(f))]);for(const id of await shelf('readonly',s=>s.getAllKeys())||[])if(!live.has(id))await shelf('readwrite',s=>s.delete(id))}
-async function restorePages(){for(const r of await shelf('readonly',s=>s.getAll())||[]){if(!r.blob||Date.now()-r.at>3*864e5)continue;const known=[...pageOf.values(),...waiting.values()].find(f=>pidOf.get(f)===r.id),f=known||r.blob;pidOf.set(f,r.id);for(const d of drafts)if(d.pg===r.id&&!pageOf.has(d.k))pageOf.set(d.k,f);for(const id of r.miss)if(!waiting.has(id))waiting.set(id,f)}await tidy();draw()}
+async function restorePages(){for(const r of await shelf('readonly',s=>s.getAll())||[]){if(!r.blob||Date.now()-r.at>3*864e5)continue;const known=[...pageOf.values(),...waiting.values()].find(f=>pidOf.get(f)===r.id),f=known||r.blob;pidOf.set(f,r.id);for(const d of drafts)if(d.pg===r.id&&!pageOf.has(d.k))pageOf.set(d.k,f);for(const id of r.miss)if(!waiting.has(id))waiting.set(id,f)}await tidy();draw();if($('same'))drawDrafts()} // the offer can now use these photos
 // copy the text of these mistakes from their photos; what fails is tried once more, then left waiting and said so
 let copyErr='';
 async function copyTexts(ms){ms=ms.filter(m=>!m.text&&waiting.has(m.id));if(!ms.length||ctl)return true;copyErr='';
@@ -704,6 +711,10 @@ const ACT={
   misses:()=>{go('record',1);$('misses').open=true;$('misses').scrollIntoView({behavior:glide()})},
   talk:b=>openTalk(b.dataset.id), say:b=>say(b.dataset.q),
   talkmake:()=>{const t=T0;if(t.ctl){toast('答えが終わってから押してください。');return}const m=t.m&&X.misses.find(x=>x.id===t.m);make(m?(SUBCAT[m.sub]&&m.sub!=='その他'?'sub:'+m.sub:'auto'):t.t&&X.trends.some(x=>x.id===t.id&&!x.cleared)?'tr:'+t.id:'auto',5,t.turns.slice(-8).map(m=>(m.role==='user'?'学習者: ':'先生: ')+m.content).join('\n').slice(-4000)+(m?'\n話していた問題: '+missFacts(m)+' と同じ形や同じ言い方を、別の文と場面で練習する':''))},
+  sameno:()=>{notSame=true;return ACT.skiprest()},
+  sameok:async()=>{const x=sameSet();if(!x||!canSave())return;const ms=x.hits.map(([d,m])=>{const f=pageOf.get(d.k);if(f)waiting.set(m.id,f);return m});for(const f of new Set(ms.map(m=>waiting.get(m.id)).filter(Boolean)))shelve(f,[...waiting].filter(([,y])=>y===f).map(([id])=>id));
+    const gone=new Set(x.drop.map(d=>d.k));drafts=drafts.filter(d=>!gone.has(d.k));for(const k of gone)pageOf.delete(k);if(!drafts.length)cands=[];keep();drawDrafts();go('l-'+x.s.id);scrollTo(0,0);
+    const ok=await copyTexts(ms);if(ok&&ms.some(m=>m.text&&rowNew(m)))await analyze();else if(ok)toast(ms.every(m=>m.text)?'問題文が入りました':'まだ写せていない問題があります。')},
   recopy:async b=>{const s=b.dataset.id;const ok=await copyTexts(X.misses.filter(m=>lotOf(m)?.id===s));if(ok&&!X.misses.some(m=>lotOf(m)?.id===s&&!m.text)&&X.misses.some(m=>lotOf(m)?.id===s&&rowNew(m))){await analyze();return}if(ok)toast(X.misses.some(m=>lotOf(m)?.id===s&&!m.text)?'まだ写せていない問題があります。写真を選び直してください。':'問題文が入りました')},
   talkm:b=>openMiss(b.dataset.id), fix:()=>T0.ctl?toast('答えが終わってから押してください。'):proposeFix(), fixno:()=>{T0.fix=null;drawTalk()},
   fixok:async b=>{const t=T0,m=X.misses.find(x=>x.id===t.m),o=t.fix;if(!m||!o)return;b.disabled=true;const was={key:m.key||'',sub:m.sub,mix:m.mix||'',ja:m.ja||'',cat:m.cat,fx:m.fx||0};if(!await applyFix(m,{...o,fx:Date.now()})){b.disabled=false;return}t.fix=null;Object.assign(m,o);location.hash='#m-'+m.id;toast('説明を直しました','元に戻す',()=>applyFix({...m,...o},was))},
@@ -738,7 +749,7 @@ const tabOf=h=>{const r=trail[0]?.h.slice(1);return V.includes(h)?h:V.includes(r
 function show(){let h=isItem()?'miss':location.hash.slice(1);if(h==='quiz'&&!Q&&!D||h==='chat'&&!T0)h='home';if(!V.includes(h)&&!['quiz','chat','miss'].includes(h))h='home';drawItem();for(const v of[...V,'quiz','chat','miss'])$('v-'+v).hidden=v!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tabOf(h)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 let hold=false;const go=(h,stay,deep)=>{if(!deep)trail=[];else if(!['#quiz','#'+h].includes(here()))trail.push({h:here(),y:scrollY});hold=!!stay&&location.hash!=='#'+h;location.hash=h;show()}; // stay: the caller scrolls to its own place. deep: 戻る returns here
 addEventListener('hashchange',()=>{show();if(hold){hold=false;return}if(trail.at(-1)?.h===here()){const y=trail.pop().y;show();scrollTo(0,y)}else scrollTo(0,0);if(V.includes(here().slice(1)))trail=[]});
-const draw=()=>{if(!/^c-/.test(document.activeElement?.id||'')){drawHome();drawTrain()}drawHist();drawWords();drawItem()};
+const draw=()=>{if(!/^c-/.test(document.activeElement?.id||'')){drawHome();drawTrain()}drawHist();drawWords();drawItem();if(!$('same')&&sameSet())drawDrafts()};
 let pend=0;const later=()=>{if(!pend)pend=requestAnimationFrame(()=>{pend=0;draw()})};
 async function start(d){d=d||{};if(d.drafts){drafts=d.drafts;cands=d.cands||[];results=d.results||[]}if(d.typed)$('newwords').value=typed=d.typed;if(d.solved)$('sv-n').value=d.solved;if(d.talk){T0=d.talk;talks.set(T0.id,T0);drawTalk()}
   draw();drawDrafts();show();
