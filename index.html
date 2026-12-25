@@ -290,8 +290,8 @@ async function saveDrafts(){if(!canSave())return;
   const words=cands.filter(c=>c.on).map(c=>c.en),fresh=[];
   const rows=drafts.filter(d=>d.ocr&&!d.id&&(d.mine||d.on)).slice(0,300),q=rows.map(d=>{const ok=!d.on?1:right(d)?.5:0;return{no:d.no,sub:d.sub,ok,sec:d.sec||0,rate:d.rate||0,type:d.type||'',clue:d.clue||'',mix:ok===1?'':d.mix||'',key:ok===1?'':d.key||''}});
   // the same score screen read again (same answer times) replaces the earlier save instead of counting twice
-  const sig=a=>a.map(x=>x.sec).filter(Boolean).sort((x,y)=>x-y).join(),mine=sig(q),pair=a=>a.filter(x=>x.no&&x.sec).map(x=>x.no+'|'+x.sec),ps=new Set(pair(q));
-  const again=ps.size>=5&&X.solved.find(s=>{const o=pair(rowsOf(s)),hit=o.filter(x=>ps.has(x)).length;return sig(rowsOf(s))===mine||o.length>=5&&hit>=.8*Math.min(o.length,ps.size)});
+  const sig=a=>a.map(x=>x.sec).filter(Boolean).sort((x,y)=>x-y).join(),mine=sig(q),pair=a=>a.filter(x=>x.no&&x.sec).map(x=>x.no+'|'+x.sec),ps=new Set(pair(q)),nos=new Set(q.filter(x=>x.no&&x.sec).map(x=>x.no));
+  const again=q.filter(x=>x.sec).length>=3&&X.solved.find(s=>{const o=pair(rowsOf(s)).filter(x=>nos.has(x.split('|')[0])),hit=o.filter(x=>ps.has(x)).length;return sig(rowsOf(s))===mine||o.length>=3&&hit>=.8*o.length}); // the numbers both have were answered in the same times
   if(again&&sig(rowsOf(again))!==mine){const have=new Set(q.map(x=>x.no));q.push(...rowsOf(again).filter(x=>x.no&&!have.has(x.no)));q.sort((a,b)=>(+a.no||1e6)-(+b.no||1e6));for(const k in by)delete by[k];for(const x of q)by[SUBCAT[x.sub]||'その他']=(by[SUBCAT[x.sub]||'その他']||0)+1} // questions missing last time are added to the set
   if(again)for(const x of q){const o=rowsOf(again).find(r=>r.fx&&r.no===x.no&&r.ok===x.ok);if(o)Object.assign(x,{sub:o.sub,mix:o.mix,key:o.key,fx:o.fx})}
   const now=again?again.at:Date.now();
