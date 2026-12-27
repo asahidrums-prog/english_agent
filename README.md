@@ -31,6 +31,7 @@ TOEIC Part 5の解答記録から間違え方の傾向を分析し、その傾�
 - `tests/stage.js`: 問題と答えを分けて入れる時、途中で開き直した時、写し損ねた時の確認。`node tests/stage.js`
 - `tests/idiom.js`: 英文と選択肢から熟語を単語に追加する流れの確認。`node tests/idiom.js`
 - `tests/state.js`: 画面の移動、別のアプリへの切り替え、開き直しで、していたことが続くかの確認。`node tests/state.js`
+- `tests/context.js`: 単語を、出会った文での意味と一緒に残す流れの確認。`node tests/context.js`
 - `tests/chat.js`: 分析について質問するチャットの確認。`node tests/chat.js`
 - `tests/again.js`: 前の版の記録と、同じ解答画面の読み直しの確認。`node tests/again.js`
 - `tests/miss.js`: 間違いの一覧と1問のページの確認。`node tests/miss.js`
