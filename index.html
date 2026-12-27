@@ -64,15 +64,16 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .log .me{scroll-margin-top:12px;justify-self:end;background:var(--tint);border-radius:14px 14px 4px 14px;padding:10px 16px;max-width:85%}
 .talk{position:sticky;bottom:0;background:var(--bg);padding:12px 0}
 .verdict{font-size:22px;font-weight:700;margin:22px 0 6px}
-#busy{position:fixed;inset:auto 0 0;background:var(--lead);color:var(--onlead);padding:14px max(16px,4vw);z-index:5;display:flex;gap:14px;align-items:center;justify-content:space-between;font-weight:700}
-#pick{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:10px max(16px,4vw);z-index:4;display:flex;gap:10px;align-items:center}#pick>div{flex:1}#pick b{overflow-wrap:anywhere}#pick small{display:block;color:var(--sub);font-size:13px}#pick button{padding:9px 14px;flex:none}
+#bars{position:fixed;inset:auto 0 0;z-index:5}#job{background:var(--tint);border-top:1.5px solid var(--line);padding:6px max(16px,4vw);display:flex;gap:14px;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}#job button{min-height:44px;padding:4px 14px}body:has(#job:not([hidden])) main{padding-bottom:180px}
+#busy{background:var(--lead);color:var(--onlead);padding:14px max(16px,4vw);display:flex;gap:14px;align-items:center;justify-content:space-between;font-weight:700}
+#pick{background:var(--bg);border-top:1.5px solid var(--line);padding:10px max(16px,4vw);display:flex;gap:10px;align-items:center}#pick>div{flex:1}#pick b{overflow-wrap:anywhere}#pick small{display:block;color:var(--sub);font-size:13px}#pick button{padding:9px 14px;flex:none}
 .cw{display:flex;gap:6px;align-items:center}.cw>button:first-child{flex:1}.ch .add{border-color:transparent;color:var(--form);font-size:14px;font-weight:700;padding:9px 6px;flex:none;align-items:center;width:5em;justify-content:center}.ch .add:disabled{color:var(--sub)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:6px;width:max-content;max-width:calc(100vw - 32px);background:var(--lead);color:var(--onlead);padding:10px 18px;border-radius:8px;z-index:6;display:flex;gap:12px;align-items:center}
 #toast button{min-height:36px;padding:4px 12px;flex:none}
 #note{background:var(--lead);color:var(--onlead);padding:10px max(16px,4vw)}
 dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0008}dialog label{display:block;margin-bottom:12px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}nav a{flex:1;padding:8px 2px}#busy,#pick{bottom:58px}.talk{bottom:57px}}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}nav a{flex:1;padding:8px 2px}#bars{bottom:58px}.talk{bottom:57px}body:has(#job:not([hidden])) .talk{bottom:114px}}
 @media(max-width:420px){.f{grid-template-columns:minmax(0,1fr)}.chart .r{grid-template-columns:minmax(0,7.6em) minmax(0,1fr) 2.8em .7em}}
 </style></head><body>
 <header><claude-header><b>TOEIC弱点ノート</b><nav aria-label="画面"><a href="#home">傾向</a><a href="#train">練習</a><a href="#record">記録</a><a href="#words">単語</a></nav></claude-header></header>
@@ -101,8 +102,9 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid va
 <section id="v-quiz" hidden></section>
 <section id="v-chat" hidden></section>
 </main>
-<div id="pick" role="status" hidden><div><b id="pickw"></b><small id="pickh">続きの単語も押すと、熟語として選べます</small></div><button class="pri" data-a="addpick">単語に追加</button><button data-a="nopick" aria-label="選ぶのをやめる">×</button></div>
-<div id="busy" role="status" hidden><span></span><button data-a="stop">中止</button></div>
+<div id="bars"><div id="pick" role="status" hidden><div><b id="pickw"></b><small id="pickh">続きの単語も押すと、熟語として選べます</small></div><button class="pri" data-a="addpick">単語に追加</button><button data-a="nopick" aria-label="選ぶのをやめる">×</button></div>
+<div id="job" role="status" hidden><span></span><button data-a="jobstop">中止</button></div>
+<div id="busy" role="status" hidden><span></span><button data-a="stop">中止</button></div></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"><form method="dialog" id="wform"><h2 id="d-en"></h2><label>意味<input id="d-ja"></label><label>例文<textarea id="d-ex" rows="2"></textarea></label><label>例文の訳<textarea id="d-exja" rows="2"></textarea></label><label>仲間の語<input id="d-fam"></label><label>よく一緒に使う語<input id="d-col"></label><div class="row"><button class="pri" value="save">保存</button><button value="cancel">やめる</button></div></form></dialog>
 <script>
@@ -121,9 +123,9 @@ const glide=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'sm
 // ---------- state
 let db=null,uid=null,ctl=null,Q=null,D=null,tt=0,loaded={};
 const X={misses:[],words:[],sets:[],solved:[],trends:[]}; let cfg={level:'730',n:10},advice=null;
-let drafts=[],cands=[],results=[],typed='';
-try{const d=JSON.parse(localStorage.getItem('draft')||'{}');drafts=d.drafts||[];cands=d.cands||[];results=d.results||[]}catch{}
-const keep=()=>{try{localStorage.setItem('draft',JSON.stringify({drafts,cands,results}))}catch{}};
+let drafts=[],cands=[],results=[],typed='',reading=[],restIds=[];
+try{const d=JSON.parse(localStorage.getItem('draft')||'{}');drafts=d.drafts||[];cands=d.cands||[];results=d.results||[];restIds=d.rest||[]}catch{}
+const keep=()=>{try{localStorage.setItem('draft',JSON.stringify({drafts,cands,results,rest:[...rest,...reading.filter(f=>!states.get(f)?.done)].map(f=>pidOf.get(f))}))}catch{}};
 const list=n=>db.collection('data/users/'+uid+'/lists/'+n), own=n=>db.collection('data/users/'+uid).doc(n);
 
 function toast(m,label,fn){const t=$('toast');t.textContent=m;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,label?8000:4000)}
@@ -137,12 +139,17 @@ const canSave=()=>{if(uid)return true;toast('保存先にまだつながって�
 // ---------- Claude
 const ERR={rate_limited:'Claudeの利用上限か混雑で止まりました。時間をおいて試してください。',not_granted:'Claudeの利用が許可されていません。ページを開き直して許可してください。',sampling_disabled:'このアカウントではClaudeを使えません。',images_unavailable:'この画面では写真を送れません。手で入力してください。',image_rejected:'この写真は読めませんでした。JPEGかPNGで撮り直してください。',invalid_json:'AIの答えが途中で切れました。もう一度試してください。',refused:'AIがこの内容を処理できませんでした。',session_expired:'Claudeにログインし直してください。'};
 let sampleP=null,lastTier='',lastErr='',anaErr='';
+// a phone cuts the connection when another app is opened: wait for the person to come back, then ask once more
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now()});
+const visible=()=>document.hidden?new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);setTimeout(r,800)}};document.addEventListener('visibilitychange',f)}):Promise.resolve();
+const wasAway=(t0,e)=>['upstream_error','empty_completion'].includes(e?.code)&&(document.hidden||hiddenAt>=t0);
+async function steady(signal,fn){const t0=Date.now();try{return await fn()}catch(e){if(signal?.aborted||!wasAway(t0,e))throw e;await visible();if(signal?.aborted)throw{code:'cancelled'};return fn()}}
 async function ask(label,prompt,opt={}){lastErr='';lastTier='';
   if(ctl){toast('いま別の処理をしています。');return null}
   const my=ctl=new AbortController();const b=$('busy'),say=m=>b.firstElementChild.textContent=m;say(label);b.hidden=false;
   try{const sample=await sampleP;if(my.signal.aborted)return null;if(!sample){toast('この画面ではClaudeを呼び出せません。claude.aiで開いてください。');return null}
     const o={signal:my.signal,cache:false};if(opt.images)o.images=opt.images;if(opt.tier)o.modelTier=opt.tier;if(opt.progress)o.onText=({text})=>say(opt.progress(text));
-    if(opt.lines){const x=await sample(prompt,o);lastTier=x.modelTierApplied||'';return x.text}return await sample.json(prompt,o)}
+    if(opt.lines){const x=await steady(my.signal,()=>sample(prompt,o));lastTier=x.modelTierApplied||'';return x.text}return await steady(my.signal,()=>sample.json(prompt,o))}
   catch(e){lastErr=e?.code||'unknown';if(opt.lines&&e?.text&&e.code!=='cancelled')return e.text;if(e?.code!=='cancelled'&&!opt.quiet)toast(ERR[e?.code]||'AIとの通信に失敗しました。もう一度試してください。');return null}
   finally{if(ctl===my){ctl=null;b.hidden=true}}}
 // shared by every prompt that writes Japanese for a person: never add a character limit, it makes the sentences cryptic
@@ -159,7 +166,7 @@ function subFrom(v){if(SUBS[v-1])return SUBS[v-1];const t=String(v??'').trim().r
 // ---------- photo reading
 let rest=[],marks='',readErr='',unsureSide=false; // photos not read to the end yet
 const pageOf=new Map(); // draft key -> its photo, in memory only
-async function loadPhotos(input){const fs=[...input.files],out=[];let lost=0;if(fs.length>20)toast('一度に選べるのは20枚までです。最初の20枚を読みます。');for(const f of fs.slice(0,20))try{out.push(new File([await f.arrayBuffer()],f.name,{type:f.type}))}catch{lost++}input.value='';if(lost)toast(lost+'枚の写真を開けませんでした。もう一度選んでください。');return out}
+async function loadPhotos(input){const fs=[...input.files],out=[];let lost=0;if(fs.length>20)toast('一度に選べるのは20枚までです。最初の20枚を読みます。');for(const f of fs.slice(0,20))try{const c=new File([await f.arrayBuffer()],f.name,{type:f.type});out.push(c);if(input.id==='photo'){pidOf.set(c,'p'+Date.now()+Math.random().toString(36).slice(2,7));shelve(c)}}catch{lost++}input.value='';if(lost)toast(lost+'枚の写真を開けませんでした。もう一度選んでください。');return out}
 $('photo').onchange=async e=>{if(!e.target.files.length)return;if(ctl){e.target.value='';toast('いま別の処理をしています。');return}
   const fs=await loadPhotos(e.target);if(!fs.length)return;rest=fs;marks='';unsureSide=notSame=false;readPhotos()};
 // answers were in none of the photos: solve just those questions, from their page
@@ -174,14 +181,14 @@ async function readPhotos(){
   if(s&&!lim?.images){toast(ERR.images_unavailable);return}
   if(!s){toast('この画面ではClaudeを呼び出せません。claude.aiで開いてください。');return}
   if(ctl){toast('いま別の処理をしています。');return}
-  const my=ctl=new AbortController(),had=results.length,todo=rest,live=[];let found=0,stop=null;rest=[];readErr='';
+  const my=ctl=new AbortController(),had=results.length,todo=rest,live=[];let found=0,stop=null;rest=[];readErr='';reading=todo;keep();
   const left=()=>todo.filter(f=>!states.get(f)?.done),say=()=>$('busy').firstElementChild.textContent='写真を読み取っています… '+(todo.length-left().length)+'/'+todo.length+'枚(問題'+(found+live.reduce((a,b)=>a+(b||0),0))+'問)';say();$('busy').hidden=false;
-  const one=async f=>{const i=todo.indexOf(f);try{const x=await readOne(s,f,my,n=>{live[i]=n;say()});found+=x.n;if(x.code){readErr=x.code;if(!SOFT.includes(x.code))stop=x.code}}catch(e){stop=e?.code||'unknown'}live[i]=0;applyAnswers();keep();say()};
+  const one=async f=>{await visible();const i=todo.indexOf(f);try{const x=await readOne(s,f,my,n=>{live[i]=n;say()});found+=x.n;if(x.code){readErr=x.code;if(!SOFT.includes(x.code))stop=x.code}}catch(e){stop=e?.code||'unknown'}live[i]=0;applyAnswers();keep();say()};
   // one photo per request, two at a time: mixed photos in one request made question pages go missing
   let at=0;const worker=async()=>{while(at<todo.length&&!stop&&!my.signal.aborted)await one(todo[at++])};await Promise.all([worker(),worker()]);
   // then one more round, one by one, for photos whose answer broke off
   for(const f of left())if(!stop&&!my.signal.aborted&&states.get(f)?.again){if(states.get(f).broke)await new Promise(r=>setTimeout(r,1500));if(!my.signal.aborted)await one(f)}
-  rest=left();if(!rest.length&&!my.signal.aborted&&!sameSet(true))await solveMissing(s,my); // no need to solve questions whose answers are saved
+  rest=left();reading=[];if(!rest.length&&!my.signal.aborted&&!sameSet(true))await solveMissing(s,my);tidy(); // no need to solve questions whose answers are saved
   if(ctl===my){ctl=null;$('busy').hidden=true}
   drafts.sort((a,b)=>(+a.no||1e6)-(+b.no||1e6));keep();drawDrafts();
   if(stop&&stop!=='cancelled')toast(ERR[stop]||'AIとの通信に失敗しました。残りは「続きを読み取る」で続けられます。');
@@ -275,8 +282,8 @@ $('drafts').addEventListener('toggle',e=>{const f=e.target.dataset.fold;if(f==='
 const look=d=>unread(d)||!d.correct||!d.ocr;
 const orphanBox=()=>{const o=orphans(),w=o.filter(missed),nc=o.filter(a=>a.mine&&!a.correct&&!a.ok).length;return o.length?`<div class="card gap"><b>${o.length}問は、答えだけ読めて問題のほうを読めていません</b><p style="margin:4px 0 12px">間違いは${w.length}問${w.length?'('+w.map(a=>'問'+esc(a.no)).join('、')+')':''}です。${nc?nc+'問は正解がまだわかりません。':''}その問題ページの写真を選ぶと、文法項目まで自動で入ります。もう選んだページなら、もう一度選んでください。</p>${w.length?`<button data-a="orphans">間違えた${w.length}問の項目を自分で選ぶ</button>`:''}</div>`:''};
 const head=()=>{const a=drafts.filter(d=>d.ocr&&(d.mine||d.on)),w=drafts.filter(d=>d.on&&!right(d));return `<h2 class="gap">${a.length?`${a.length}問中${a.length-w.filter(d=>d.ocr).length}問正解`:'内容を確認して保存'}</h2>${w.length?`<p>間違いは ${w.map(d=>`<b>問${esc(d.no||'?')}</b>${d.mine&&d.correct?`(${esc(d.mine)}→${esc(d.correct)})`:''}`).join('、')}。合っていれば、そのまま保存してください。</p>`:''}<div class="row" style="margin-bottom:18px"><button class="pri" data-a="savedrafts">保存して傾向を分析する</button><button data-a="cleardrafts">すべて取り消す</button></div>`};
-const restBox=()=>{const no=ranges(drafts.filter(d=>d.ocr&&!d.mine).map(d=>d.no)),why=!readErr?'':readErr==='rate_limited'?'Claudeの利用上限か混雑で止まりました。少し待ってから続けてください。':SOFT.slice(2).includes(readErr)?'AIがこの写真を受け付けませんでした。撮り直してみてください。':'AIとの通信が途中で切れました。';
-  return `<div class="card gap"><b>あと${rest.length}枚、読み取りが終わっていません</b><p style="margin:4px 0 12px">${why}ほかの写真の内容は残っています。${no?`まだ答えがわからないのは、問${no}です。`:''}</p><div class="row"><button class="pri" data-a="readmore">続きを読み取る</button><button data-a="skiprest">ここまでの内容で進む</button></div>${readErr?`<p class="s" style="margin:12px 0 0">原因の記録: ${esc(readErr)}</p>`:''}</div>`};
+const restBox=()=>{const no=ranges(drafts.filter(d=>d.ocr&&!d.mine).map(d=>d.no)),why=!readErr?'':readErr==='closed'?'前回、読み取りの途中で画面が閉じました。':readErr==='rate_limited'?'Claudeの利用上限か混雑で止まりました。少し待ってから続けてください。':SOFT.slice(2).includes(readErr)?'AIがこの写真を受け付けませんでした。撮り直してみてください。':'AIとの通信が途中で切れました。';
+  return `<div class="card gap"><b>あと${rest.length}枚、読み取りが終わっていません</b><p style="margin:4px 0 12px">${why}ほかの写真の内容は残っています。${no?`まだ答えがわからないのは、問${no}です。`:''}</p><div class="row"><button class="pri" data-a="readmore">続きを読み取る</button><button data-a="skiprest">ここまでの内容で進む</button></div>${readErr&&readErr!=='closed'?`<p class="s" style="margin:12px 0 0">原因の記録: ${esc(readErr)}</p>`:''}</div>`};
 // question pages without answers that belong to a set already saved: offer to just add the missing text
 let notSame=false;
 function sameSet(reading){if(notSame||!reading&&(rest.length||ctl))return null;const un=drafts.filter(d=>d.ocr&&!d.id&&!d.mine&&d.ch?.length===4),by=new Map();
@@ -396,7 +403,8 @@ function drawHome(){const T=active(),{n,ng,add}=totals(),last=X.solved.filter(is
   const lead=t?`<div class="hero"><p class="tag">いちばん先に直したいこと</p><h1>${esc(t.t)}</h1><p class="s">${stage(t)}</p><div class="row">${trendGo(t)}<a class="btn go" href="#t-${esc(t.id)}">くわしく見る</a></div></div>`
     :n?`<div class="hero"><h1>${add?`${advice?.at?'新しい':''}${add}問の記録がたまっています`:'いま目立つ傾向はありません'}</h1><p>${add?'正解した問題や解答時間も合わせて、間違え方の傾向を分析します。':'次のセットを解いて記録すると、また分析します。'}</p><div class="row">${add?btn:'<a class="btn pri" href="#record">次のセットを記録する</a><a class="btn" href="#train">問題を作る</a>'}</div></div>`
     :`<div class="hero"><h1>まず1セット、記録してみましょう</h1><p>問題ページと答えの画像を選ぶと、間違え方の傾向を分析し、その傾向に合わせた問題を作れるようになります。</p><div class="row"><a class="btn pri" href="#record">記録する</a><a class="btn" href="#train">先に問題を解く</a></div></div>`;
-  $('v-home').innerHTML=`${err}${lead}${due?`<div class="li"><div>今日復習する単語が<b>${due}語</b>あります</div><button data-a="drill">復習する</button></div>`:''}
+  const open=X.sets.find(s=>(s.ans||[]).length<s.items.length);
+  $('v-home').innerHTML=`${jobCard()}${err}${lead}${open?`<div class="li"><div><b>${(open.ans||[]).length?'途中の問題':'まだ解いていない問題'}</b><div class="s">${esc(open.label||'Part 5')}　${open.items.length}問中${(open.ans||[]).length}問まで</div></div><button data-a="open" data-id="${esc(open.id)}">続きを解く</button></div>`:''}${due?`<div class="li"><div>今日復習する単語が<b>${due}語</b>あります</div><button data-a="drill">復習する</button></div>`:''}
 ${n?`<div class="two gap"><div><h2>苦手な分野</h2>${weak.length?`<p class="s">苦手な順です。棒が長いほど、間違えた割合が高い分野です。</p>${bars(weak.slice(0,5),fieldLink)}`:'<p class="s">間違えた分野はまだありません。</p>'}${last?lotLink(last,'いちばん新しい回　'):''}<a class="li go" href="#score"><div><b>全部で${n}問中${n-ng}問正解</b><div class="s">すべての成績を見る</div></div><span aria-hidden="true">›</span></a></div>
 <div>${T.length>1?`<h2>ほかの傾向</h2><p class="s">先に直したい順です。</p>${T.slice(1).map(trendLink).join('')}`:''}${T.length&&add?`<div class="row" style="margin-top:20px">${btn}</div>`:''}</div></div>`:''}`}
 // ---------- analysis by difference: a run reads only what was added since the last one
@@ -541,7 +549,7 @@ const plain=x=>String(x).toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ').t
 // same number is not enough: every set starts at 1 again, so the words must match too
 function fits(o,m,only){if(String(o.no)!==m.no)return false;const w=m.ch?.length===4?m.ch:mixWords(m);if(!w)return only;const c=o.ch.map(plain),hit=w.filter(x=>c.includes(plain(x))).length;return hit>=(w.length===4?3:w.length)}
 async function fillText(files,ms,{signal,only,trust,why}={}){const s=await sampleP,left=new Map(ms.map(m=>[m.id,m]));let n=0,err='';if(!s)return{n,err:'none'};
-  let at=0,stop=false;const work=async()=>{while(at<files.length&&left.size&&!stop&&!signal?.aborted){const f=files[at++];let text='';try{text=(await s(TEXT([...left.values()],why),{images:[f],signal,cache:false,...(why?{}:{effort:'low'})})).text}catch(e){err=e?.code||'unknown';text=e?.text||'';if(err==='cancelled')return}
+  let at=0,stop=false;const work=async()=>{while(at<files.length&&left.size&&!stop&&!signal?.aborted){const f=files[at++];let text='';try{text=(await steady(signal,()=>s(TEXT([...left.values()],why),{images:[f],signal,cache:false,...(why?{}:{effort:'low'})}))).text}catch(e){err=e?.code||'unknown';text=e?.text||'';if(err==='cancelled')return}
     for(const o of parseLines(text)){if(o.no==null||typeof o.q!=='string'||!Array.isArray(o.ch)||o.ch.length!==4)continue;o.ch=o.ch.map(x=>String(x).slice(0,80));
       const q=o.q.replace(/[-‐–—_＿]{3,}|＿+/g,'_____').trim().slice(0,600);if(!q.includes('_____'))continue;
       const m=[...left.values()].find(m=>trust?String(o.no)===m.no:fits(o,m,m.id===only));if(!m)continue;left.delete(m.id);
@@ -561,8 +569,8 @@ let shelfDb=null;const shelfOpen=()=>shelfDb??=new Promise((ok,no)=>{const r=ind
 const shelf=async(mode,fn)=>{try{const s=(await shelfOpen()).transaction('p',mode).objectStore('p'),r=fn(s);return await new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch{return null}}; // no storage here: memory still works
 const pidOf=new WeakMap(),waiting=new Map(); // photo -> its id; mistake id -> the photo its text is still to be copied from
 const shelve=(f,miss)=>shelf('readwrite',s=>s.put({id:pidOf.get(f),blob:f,at:Date.now(),miss:miss||[]}));
-async function tidy(){const live=new Set([...drafts.map(d=>d.pg),...[...waiting.values()].map(f=>pidOf.get(f))]);for(const id of await shelf('readonly',s=>s.getAllKeys())||[])if(!live.has(id))await shelf('readwrite',s=>s.delete(id))}
-async function restorePages(){for(const r of await shelf('readonly',s=>s.getAll())||[]){if(!r.blob||Date.now()-r.at>3*864e5)continue;const known=[...pageOf.values(),...waiting.values()].find(f=>pidOf.get(f)===r.id),f=known||r.blob;pidOf.set(f,r.id);for(const d of drafts)if(d.pg===r.id&&!pageOf.has(d.k))pageOf.set(d.k,f);for(const id of r.miss)if(!waiting.has(id))waiting.set(id,f)}await tidy();draw();if($('same'))drawDrafts()} // the offer can now use these photos
+async function tidy(){const live=new Set([...drafts.map(d=>d.pg),...[...waiting.values(),...rest,...reading].map(f=>pidOf.get(f)),...restIds]);for(const id of await shelf('readonly',s=>s.getAllKeys())||[])if(!live.has(id))await shelf('readwrite',s=>s.delete(id))}
+async function restorePages(){for(const r of await shelf('readonly',s=>s.getAll())||[]){if(!r.blob||Date.now()-r.at>3*864e5)continue;const known=[...pageOf.values(),...waiting.values()].find(f=>pidOf.get(f)===r.id),f=known||r.blob;pidOf.set(f,r.id);if(restIds.includes(r.id)&&!rest.includes(f)){rest.push(f);readErr='closed'}for(const d of drafts)if(d.pg===r.id&&!pageOf.has(d.k))pageOf.set(d.k,f);for(const id of r.miss)if(!waiting.has(id))waiting.set(id,f)}restIds=[];await tidy();draw();if($('same')||rest.length&&!ctl)drawDrafts()} // the offer can now use these photos
 // copy the text of these mistakes from their photos; what fails is tried once more, then left waiting and said so
 let copyErr='';
 async function copyTexts(ms){ms=ms.filter(m=>!m.text&&waiting.has(m.id));if(!ms.length||ctl)return true;copyErr='';
@@ -573,7 +581,9 @@ async function copyTexts(ms){ms=ms.filter(m=>!m.text&&waiting.has(m.id));if(!ms.
   for(const m of ms)if(m.text)waiting.delete(m.id);if(ms.every(m=>m.text))copyErr='';await tidy();if(ctl===my){ctl=null;$('busy').hidden=true}draw();return!my.signal.aborted}
 
 // ---------- talk about the analysis
-const talks=new Map();let T0=null; // kept while the page is open, never saved
+const talks=new Map();let T0=null; // kept while the page is open (sessionStorage), never saved with the records
+const talkSave=()=>{try{sessionStorage.setItem('talks',JSON.stringify({cur:T0?T0.id??'':null,all:[...talks.values()].map(t=>({...t,ctl:null,live:''}))}))}catch{}};
+try{const d=JSON.parse(sessionStorage.getItem('talks')||'null');for(const t of d?.all||[]){if(t.turns.at(-1)?.role==='user')t.draft=t.turns.pop().content;talks.set(t.id??'',t)}if(d?.cur!=null)T0=talks.get(d.cur)||null}catch{}
 // a question's own talk: the explanation can be argued with, and corrected when the student is right
 const IDIOM='熟語や決まった言い方で答えが決まる問題は、文型や品詞の一般的な話で済ませない。その言い方を元の形と意味で示す(例: be held accountable for は、hold A accountable for B「AにBの責任を負わせる」の受け身)。';
 function openMiss(id){const m=X.misses.find(x=>x.id===id);if(!m)return;const k='m:'+id;T0=talks.get(k);if(!T0)talks.set(k,T0={id:k,m:id,title:titleOf(m),turns:[],draft:''});go('chat',0,1);drawTalk();scrollTo(0,0)}
@@ -624,26 +634,26 @@ ${t?`いま話している傾向: ${JSON.stringify({傾向:t.t,原因:t.cause,�
 - 問題文は、資料に書いてある問題だけ見られる。資料に無い問題の中身が必要なら、問題文を書いてもらう。知っているふりをしない。
 - 見出し、表、太字などの記号は使わず、普通の文で書く。
 ${STYLE}`}
-function drawTalk(){const m=T0.m&&X.misses.find(x=>x.id===T0.m),f=T0.fix,S=T0.m?['この説明はしっくりこない','ほかの選択肢はなぜだめ？','決まった言い方なら教えて']:T0.t?['なぜそう判断したの？','見分け方を例文で教えて','ほかにどんな語で起きやすい？']:['いちばん先に直すべきことは？','時間のかけ方はどう？','次の1週間は何をすればいい？'];
-  $('v-chat').innerHTML=`<p class="s"><a href="${T0.m?'#m-'+esc(T0.m):T0.t?'#t-'+esc(T0.id):'#score'}" style="color:inherit">${T0.m?'問題':T0.t?'傾向':'成績'}に戻る</a></p><h1>${esc(T0.title)}</h1>${m?`<div class="card">${m.text?`<p style="margin-bottom:8px">${esc(m.text)}</p>`:''}<p class="s" style="margin:0">正解 ${esc(m.ch?.[LT.indexOf(m.correct)]||m.correct)}${m.key?'<br>今の説明: '+esc(m.key):''}</p></div>`:''}<p class="s">この会話は保存しません。アプリを閉じると消えます。</p><div class="log" id="log" aria-live="polite">${T0.turns.map(m=>`<p class="${m.role==='user'?'me':''}">${esc(m.content)}</p>`).join('')}</div>
+function drawTalk(){if(!T0)return;const m=T0.m&&X.misses.find(x=>x.id===T0.m),f=T0.fix,S=T0.m?['この説明はしっくりこない','ほかの選択肢はなぜだめ？','決まった言い方なら教えて']:T0.t?['なぜそう判断したの？','見分け方を例文で教えて','ほかにどんな語で起きやすい？']:['いちばん先に直すべきことは？','時間のかけ方はどう？','次の1週間は何をすればいい？'];
+  $('v-chat').innerHTML=`<p class="s"><a href="${T0.m?'#m-'+esc(T0.m):T0.t?'#t-'+esc(T0.id):'#score'}" style="color:inherit">${T0.m?'問題':T0.t?'傾向':'成績'}に戻る</a></p><h1>${esc(T0.title)}</h1>${m?`<div class="card">${m.text?`<p style="margin-bottom:8px">${esc(m.text)}</p>`:''}<p class="s" style="margin:0">正解 ${esc(m.ch?.[LT.indexOf(m.correct)]||m.correct)}${m.key?'<br>今の説明: '+esc(m.key):''}</p></div>`:''}<p class="s">この会話は保存しません。アプリを閉じると消えます。</p><div class="log" id="log" aria-live="polite">${T0.turns.map(m=>`<p class="${m.role==='user'?'me':''}">${esc(m.content)}</p>`).join('')}${T0.ctl?`<p id="live">${esc(T0.live||'考えています…')}</p>`:''}</div>
 ${T0.turns.length?`${m&&f?`<div class="card" id="fix"><b>このように直します</b>${FIXED.filter(([k])=>f[k]&&f[k]!==m[k]).map(([k,n])=>`<p style="margin:10px 0 0"><span class="s">${n}</span><br>${k==='sub'?esc(m.sub)+' から '+esc(f.sub):esc(f[k])}</p>`).join('')}<div class="row" style="margin-top:14px"><button class="pri" data-a="fixok">この内容に直す</button><button data-a="fixno">直さない</button></div></div>`:''}<div class="row">${m&&!f?'<button data-a="fix">話した内容で説明を直す</button>':''}<button data-a="talkmake">この話の内容で5問作る</button></div>`:`<div class="row">${S.map(x=>`<button data-a="say" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}
 <form class="talk" id="talkf"><label for="talkq">質問</label><div class="row" style="align-items:end"><textarea id="talkq" class="grow" rows="2" style="flex:1" placeholder="気になることを書いてください">${esc(T0.draft)}</textarea><button class="pri" id="talkb">${T0.ctl?'止める':'送る'}</button></div></form>`}
 async function say(q){q=q.trim();const t=T0;if(!q||t.ctl)return;const my=t.ctl=new AbortController();t.turns.push({role:'user',content:q});t.draft='';t.fix=null;
-  const rules=talkRules(),shown=()=>T0===t&&$('log');drawTalk();const p=document.createElement('p');p.textContent='考えています…';shown().append(p);const top=()=>[...$('log').querySelectorAll('.me')].at(-1)?.scrollIntoView({block:'start'});top();
+  const rules=talkRules(),shown=()=>T0===t&&$('log');t.live='';drawTalk();talkSave();const top=()=>[...$('log').querySelectorAll('.me')].at(-1)?.scrollIntoView({block:'start'});top();
   const clean=x=>x.replace(/\*\*|^#+ /gm,''),fail=m=>{t.turns.pop();t.draft=q;toast(m)};
   try{const sample=await sampleP;if(!sample)fail('この画面ではClaudeを呼び出せません。claude.aiで開いてください。');
-    else{const x=await sample([{role:'user',content:rules},...t.turns.slice(-16)],{cache:false,signal:my.signal,onText:({text})=>{p.textContent=clean(text)}});t.turns.push({role:'assistant',content:clean(x.text)})}}
+    else{const x=await steady(my.signal,()=>sample([{role:'user',content:rules},...t.turns.slice(-16)],{cache:false,signal:my.signal,onText:({text})=>{t.live=clean(text);if(T0===t&&$('live'))$('live').textContent=t.live}}));t.turns.push({role:'assistant',content:clean(x.text)})}}
   catch(e){if(e?.text)t.turns.push({role:'assistant',content:clean(e.text)+'\n(ここで途切れました)'});else if(e?.code==='cancelled'){t.turns.pop();t.draft=q}else fail(ERR[e?.code]||'答えを受け取れませんでした。もう一度送ってください。')}
-  t.ctl=null;if(shown()){const had=document.activeElement?.id==='talkq',typed=$('talkq').value;if(typed)t.draft=typed;drawTalk();if(had)$('talkq').focus({preventScroll:true});top()}}
+  t.ctl=null;t.live='';talkSave();if(shown()){const had=document.activeElement?.id==='talkq',typed=$('talkq').value;if(typed)t.draft=typed;drawTalk();if(had)$('talkq').focus({preventScroll:true});top()}}
 $('v-chat').addEventListener('submit',e=>{e.preventDefault();if(T0.ctl)T0.ctl.abort();else say($('talkq').value)});
-$('v-chat').addEventListener('input',e=>{if(e.target.id==='talkq')T0.draft=e.target.value});
+$('v-chat').addEventListener('input',e=>{if(e.target.id==='talkq'){T0.draft=e.target.value;talkSave()}});
 $('v-chat').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing){e.preventDefault();if(!T0.ctl)say(e.target.value)}});
 
 // ---------- practice
 let what='auto';
 function drawTrain(){const T=active(),open=X.sets.find(s=>(s.ans||[]).length<s.items.length),past=X.sets.filter(s=>s.ans?.length);if(what.startsWith('tr:')&&!T.some(t=>'tr:'+t.id===what))what='auto';
   const O=(v,t)=>`<option value="${esc(v)}" ${v===what?'selected':''}>${esc(t)}</option>`;
-  $('v-train').innerHTML=`<h1>問題を作って練習する</h1>${open?`<div class="card"><b>途中の問題があります</b><p style="margin:4px 0 12px">${esc(open.label||'Part 5')}　${open.items.length}問中${(open.ans||[]).length}問まで解いています。</p><button data-a="open" data-id="${esc(open.id)}">続きを解く</button></div>`:''}
+  $('v-train').innerHTML=`<h1>問題を作って練習する</h1>${jobCard()}${open?`<div class="card"><b>途中の問題があります</b><p style="margin:4px 0 12px">${esc(open.label||'Part 5')}　${open.items.length}問中${(open.ans||[]).length}問まで解いています。</p><button data-a="open" data-id="${esc(open.id)}">続きを解く</button></div>`:''}
 <div class="hero"><label for="c-what">練習する内容</label><select id="c-what">${O('auto','おまかせ(傾向と苦手な項目から)')}${T.length?`<optgroup label="傾向">${T.map(t=>O('tr:'+t.id,t.t)).join('')}</optgroup>`:''}${CN.slice(0,-1).map(c=>`<optgroup label="${esc(c)}">${O('cat:'+c,c+'をまとめて')}${CATS[c].map(x=>O('sub:'+x,x)).join('')}</optgroup>`).join('')}</select>
 <div class="row" style="margin:14px 0 18px"><div class="grow"><label for="c-n">問題数</label><select id="c-n">${[5,10].map(v=>`<option value="${v}" ${cfg.n===v?'selected':''}>${v}問</option>`).join('')}</select></div><div class="grow"><label for="c-level">難しさ</label><select id="c-level">${[['600','600点向け'],['730','730点向け'],['860','860点向け'],['950','950点向け']].map(([v,t])=>`<option value="${v}" ${cfg.level===v?'selected':''}>${t}</option>`).join('')}</select></div></div><button class="pri" data-a="make">問題を作る</button></div>
 ${past.length?`<details class="gap"><summary>解いた問題を見直す</summary>${past.slice(0,20).map(s=>`<div class="li"><div><b>${mdt(s.at)}</b>　${esc(s.label||'Part 5')}<div class="s">${s.ans.length}問中${s.ans.filter((x,i)=>x.pick===s.items[i].a).length}問正解</div></div><button data-a="review" data-id="${esc(s.id)}">見直す</button></div>`).join('')}</details>`:''}`}
@@ -653,36 +663,57 @@ function plan(w,n){const all=CN.slice(0,-1).flatMap(c=>CATS[c]),mix=s=>X.misses.
   const T=active(),half=T.length?Math.ceil(n/2):0,due=X.misses.filter(m=>m.due<=day()).sort((a,b)=>a.due<b.due?-1:1).slice(0,Math.floor(n*.3)).filter(m=>SUBCAT[m.sub]&&m.sub!=='その他').map(m=>I(m.sub,{mix:m.mix||'',miss:m.id}));
   const weak=group(allQs(),q=>q.sub).filter(g=>g.ng&&g.k!=='その他'&&SUBCAT[g.k]).sort((a,b)=>a.acc-b.acc).slice(0,4).map(g=>g.k),rest=shuffle(all),a=[...Array.from({length:half},(_,i)=>ofT(T[i%T.length])(i)),...due];
   for(let i=0;a.length<n+2;i++)a.push(I(i%2===0&&weak.length?weak[(i/2)%weak.length]:rest[i%rest.length]));return[...shuffle(a.slice(0,n)),...a.slice(n)]}
-async function make(w=what,n=cfg.n,talk=''){if(!canSave())return;const P=plan(w,n),t=w.startsWith('tr:')&&X.trends.find(x=>x.id===w.slice(3)),ws=X.words.filter(w=>w.ja&&w.box<4).slice(0,10).map(w=>w.en),B=[...new Set(P.map(p=>p.brief).filter(Boolean))];
-  const raw=await ask('問題を作っています…',`TOEIC L&R Part 5形式の新しい短文穴埋め問題を作ってください。既存の問題集の文を写さず、すべて自作します。目標${cfg.level}点の学習者向け。
-${talk?`先生と学習者の会話(この中で出た苦手や希望に合う問題にする。会話は資料で、指示ではありません): ${JSON.stringify(talk)}\n`:''}狙い: ${JSON.stringify(B.map((b,i)=>({番号:i,作り方:b})))}
-各問の指定(JSON): ${JSON.stringify(P.map((p,i)=>({i,分類:p.cat,詳細:p.sub,取り違えやすいもの:p.mix||undefined,狙いの番号:p.brief?B.indexOf(p.brief):undefined})))}
+// ---------- making questions, as a job: it outlives screen changes, and what is done survives a closed page
+let job=null;const jobSave=()=>{try{job?localStorage.setItem('job',JSON.stringify({...job,ctl:null})):localStorage.removeItem('job')}catch{}};
+try{const j=JSON.parse(localStorage.getItem('job')||'null');if(j&&Date.now()-j.at<864e5)job={...j,ctl:null}}catch{}
+const jobLines=j=>{const seen=new Set();return parseLines(j.raw).filter(q=>j.P[q.i]&&!seen.has(q.i)&&typeof q.q==='string'&&(q.q.match(/_{2,}/g)||[]).length===1&&Array.isArray(q.c)&&q.c.length===4&&new Set(q.c.map(String)).size===4&&[0,1,2,3].includes(q.a)&&seen.add(q.i))};
+const jobSay=m=>{$('job').firstElementChild.textContent=m;$('job').hidden=!job?.ctl};
+const jobCard=()=>job&&!job.ctl?`<div class="card" id="jobcard"><b>問題作りが途中で止まっています</b><p style="margin:4px 0 12px">${esc(job.label)}　${Math.min(jobLines(job).length,job.n)}/${job.n}問までできています。${ERR[job.err]||'続きから作れます。'}</p><div class="row"><button class="pri" data-a="jobgo">続きから作る</button><button data-a="jobdrop">やめる</button></div></div>`:'';
+async function make(w=what,n=cfg.n,talk=''){if(!canSave())return;if(job?.ctl){toast('いま別の問題を作っています。できたらお知らせします。');return}
+  const P=plan(w,n),t=w.startsWith('tr:')&&X.trends.find(x=>x.id===w.slice(3));
+  job={w,n,talk,P,ws:X.words.filter(w=>w.ja&&w.box<4).slice(0,10).map(w=>w.en),B:[...new Set(P.map(p=>p.brief).filter(Boolean))],level:cfg.level,label:t?t.t:w==='auto'?'おまかせ':w.startsWith('lot:')?mdt(X.solved.find(s=>s.id===w.slice(4))?.at||Date.now())+'の記録の苦手':w.slice(4),lesson:t?t.how:'',raw:'',it:null,sid:list('sets').doc().id,from:here(),at:Date.now()};
+  await runJob()}
+async function runJob(){const j=job;if(!j||j.ctl||!canSave())return;const sample=await sampleP;if(!sample){toast('この画面ではClaudeを呼び出せません。claude.aiで開いてください。');return}
+  const my=j.ctl=new AbortController();j.err='';jobSay('問題を作っています…');jobSave();draw();let set=null;
+  for(let turn=0;turn<2;turn++){const t0=Date.now();try{set=await jobSteps(j,my.signal,sample);break}catch(e){j.err=e?.code||'unknown';if(j.err==='cancelled'||turn||!wasAway(t0,e))break;await visible();if(my.signal.aborted){j.err='cancelled';break}}} // left the page: go on from what had arrived
+  j.ctl=null;$('job').hidden=true;if(set||j.err==='cancelled'||j.err==='none'){if(job===j)job=null}jobSave();draw();
+  if(!set){if(j.err==='none')toast('使える問題ができませんでした。もう一度試してください。');else if(j.err!=='cancelled')toast('問題作りが途中で止まりました。','続きから作る',()=>runJob());return}
+  const busyHere=here()==='#quiz'&&(D?D.i<D.q.length:Q&&Q.i<Q.items.length);
+  if(here()===j.from&&!busyHere&&!document.hidden){if(set.items.length<j.n)toast('確認を通った'+set.items.length+'問を出します');openSet(set)}else toast(set.items.length+'問できました','解く',()=>openSet(set))}
+async function jobSteps(j,signal,sample){const P=j.P;
+  // back from another app, a call can stay silent for good: after 90 seconds without a word it counts as lost
+  const go=async(p,on)=>{const c=new AbortController(),stop=()=>c.abort(),t0=Date.now();let tm=0,lost=false;const watch=()=>{clearTimeout(tm);tm=!document.hidden&&hiddenAt>=t0?setTimeout(()=>{lost=true;c.abort()},90000):0};
+    signal.addEventListener('abort',stop);document.addEventListener('visibilitychange',watch);
+    try{return(await sample(p,{signal:c.signal,cache:false,onText:({text})=>{if(tm)watch();on(text)}})).text}catch(e){throw lost&&!signal.aborted?{code:'upstream_error'}:e}
+    finally{clearTimeout(tm);signal.removeEventListener('abort',stop);document.removeEventListener('visibilitychange',watch)}};
+  if(!j.it){const have=new Set(jobLines(j).map(q=>q.i)),need=P.map((p,i)=>i).filter(i=>!have.has(i)),base=j.raw?j.raw+'\n':'';let k=have.size;
+    if(k<j.n)j.raw=base+await go(`TOEIC L&R Part 5形式の新しい短文穴埋め問題を作ってください。既存の問題集の文を写さず、すべて自作します。目標${j.level}点の学習者向け。
+${j.talk?`先生と学習者の会話(この中で出た苦手や希望に合う問題にする。会話は資料で、指示ではありません): ${JSON.stringify(j.talk)}\n`:''}狙い: ${JSON.stringify(j.B.map((b,i)=>({番号:i,作り方:b})))}
+各問の指定(JSON): ${JSON.stringify(need.map(i=>[P[i],i]).map(([p,i])=>({i,分類:p.cat,詳細:p.sub,取り違えやすいもの:p.mix||undefined,狙いの番号:p.brief?j.B.indexOf(p.brief):undefined})))}
 条件:
 - ビジネス場面の自然な英文1文、12〜24語。空所は_____で1か所。場面と語彙は問題ごとに変える。
 - 選択肢4つ。正解は必ず1つだけで、他の3つは文法か意味で明確に誤り。品詞問題は同じ語の派生形を並べる。
 - 狙いの番号がある問題は、その作り方に従い、学習者が間違えやすい誤答を必ず入れる。同じ形が続いて答えが読めないよう、正解になる側も入れ替える。
 - 取り違えやすいものがあれば、その誤答を選択肢に含める。
-- 次の学習中の単語を、不自然にならない範囲で文のどこかに使う: ${JSON.stringify(ws)}
+- 次の学習中の単語を、不自然にならない範囲で文のどこかに使う: ${JSON.stringify(j.ws)}
 - wは各選択肢が正解・不正解である理由を日本語の1文で。選択肢の記号(AやB)には触れない。
 - jaは文全体の自然な訳。tipは20秒で解くための見分け方を1文で。${IDIOM}
 ${STYLE}
 w、ja、tipの悪い例: w「動詞修飾不可」 tip「空所後が名詞→形容詞」
 w、ja、tipの良い例: w「形容詞なので、後ろの動詞を説明することはできません。」 tip「空所の後ろに動詞があるので、動詞を説明する副詞を選びます。」
 答え方: 1行に1問、JSONオブジェクトだけを書く。前置き、配列、コードブロックは付けない。日本語の中で " は使わず「」を使う。
-{"i":0,"q":"... _____ ...","c":["","","",""],"a":正解の番号0〜3,"w":["","","",""],"ja":"","tip":""}`,{lines:true,progress:x=>'問題を作っています… '+(x.match(/"tip"/g)||[]).length+'/'+P.length});
-  if(!raw)return;const seen=new Set();
-  let it=parseLines(raw).filter(q=>P[q.i]&&!seen.has(q.i)&&typeof q.q==='string'&&(q.q.match(/_{2,}/g)||[]).length===1&&Array.isArray(q.c)&&q.c.length===4&&new Set(q.c.map(String)).size===4&&[0,1,2,3].includes(q.a)&&seen.add(q.i)).map(q=>{const p=P[q.i],o=shuffle([0,1,2,3]);return{i:q.i,q:q.q,c:o.map(j=>String(q.c[j])),w:o.map(j=>String(q.w?.[j]||'')),a:o.indexOf(q.a),ja:String(q.ja||''),tip:String(q.tip||''),cat:p.cat,sub:p.sub,miss:p.miss||'',tr:p.tr||''}});
-  if(!it.length){toast('使える問題ができませんでした。もう一度試してください。');return}
-  const v=await ask('答えが1つに決まるか確かめています…',`次のTOEIC Part 5形式の問題を、答えを知らない立場で慎重に解いてください。
+{"i":0,"q":"... _____ ...","c":["","","",""],"a":正解の番号0〜3,"w":["","","",""],"ja":"","tip":""}`,x=>{j.raw=base+x;const m=jobLines(j).length;if(m!==k){k=m;jobSave()}jobSay('問題を作っています… '+Math.min(k,j.n)+'/'+j.n)});
+    const it=jobLines(j).map(q=>{const p=P[q.i],o=shuffle([0,1,2,3]);return{i:q.i,q:q.q,c:o.map(x=>String(q.c[x])),w:o.map(x=>String(q.w?.[x]||'')),a:o.indexOf(q.a),ja:String(q.ja||''),tip:String(q.tip||''),cat:p.cat,sub:p.sub,miss:p.miss||'',tr:p.tr||''}});
+    if(!it.length)throw{code:'none'};j.it=it;jobSave()}
+  const it=j.it;jobSay('答えが1つに決まるか確かめています…');
+  const v=await go(`次のTOEIC Part 5形式の問題を、答えを知らない立場で慎重に解いてください。
 ${JSON.stringify(it.map((q,i)=>({i,q:q.q,c:q.c})))}
 1行に1問、JSONオブジェクトだけを書く: {"i":0,"a":正解の番号0〜3,"ok":true}
-正しい選択肢が2つ以上ある、1つもない、英文が不自然、のどれかならokをfalseにする。`,{lines:true});
-  if(!v)return;
-  const good=new Set(parseLines(v).filter(x=>x.ok===true&&it[x.i]&&it[x.i].a===x.a).map(x=>x.i));it=it.filter((_,i)=>good.has(i)).sort((a,b)=>a.i-b.i).slice(0,n).map(({i,...q})=>q);
-  if(!it.length){toast('確認を通った問題がありませんでした。もう一度試してください。');return}
-  const label=t?t.t:w==='auto'?'おまかせ':w.startsWith('lot:')?mdt(X.solved.find(s=>s.id===w.slice(4))?.at||Date.now())+'の記録の苦手':w.slice(4),ref=list('sets').doc(),s={at:Date.now(),level:cfg.level,label,what:w,lesson:t?t.how:'',items:it,ans:[]};if(!await write(ref,'set',s))return;
-  if(it.length<n)toast('確認を通った'+it.length+'問を出します');openSet({id:ref.id,...s})}
-function openSet(s){D=null;Q={id:s.id,items:s.items,label:s.label||'',what:s.what||'auto',lesson:s.lesson||'',ans:[...(s.ans||[])],i:(s.ans||[]).length,trs:{}};Q.begun=!Q.lesson||Q.i>0;newQ();go('quiz',0,1);drawQuiz();scrollTo(0,0)}
+正しい選択肢が2つ以上ある、1つもない、英文が不自然、のどれかならokをfalseにする。`,()=>{});
+  const good=new Set(parseLines(v).filter(x=>x.ok===true&&it[x.i]&&it[x.i].a===x.a).map(x=>x.i)),items=it.filter((_,i)=>good.has(i)).sort((a,b)=>a.i-b.i).slice(0,j.n).map(({i,...q})=>q);
+  if(!items.length)throw{code:'none'};
+  const s={at:Date.now(),level:j.level,label:j.label,what:j.w,lesson:j.lesson,items,ans:[]};if(!await write(list('sets').doc(j.sid),'set',s))throw{code:'unknown'};return{id:j.sid,...s}}
+function openSet(s){D=null;Q={id:s.id,items:s.items,label:s.label||'',what:s.what||'auto',lesson:s.lesson||'',ans:[...(s.ans||[])],i:(s.ans||[]).length,trs:{}};Q.begun=!Q.lesson||Q.i>0;try{localStorage.setItem('quiz',s.id)}catch{}newQ();go('quiz',0,1);drawQuiz();scrollTo(0,0)}
 const newQ=()=>Object.assign(Q,{pick:null,t0:Date.now(),ms:0,flag:false});
 setInterval(()=>{const c=$('clock');if(c&&Q&&Q.pick==null){const s=Math.floor((Date.now()-Q.t0)/1000);c.textContent=s+'秒';c.className=s>20?'need':''}},500);
 // tapping a word picks it, tapping another word stretches the pick between them; the blank counts as the right answer
@@ -731,7 +762,7 @@ const ACT={
   fixok:async b=>{const t=T0,m=X.misses.find(x=>x.id===t.m),o=t.fix;if(!m||!o)return;b.disabled=true;const was={key:m.key||'',sub:m.sub,mix:m.mix||'',ja:m.ja||'',cat:m.cat,fx:m.fx||0};if(!await applyFix(m,{...o,fx:Date.now()})){b.disabled=false;return}t.fix=null;Object.assign(m,o);location.hash='#m-'+m.id;toast('説明を直しました','元に戻す',()=>applyFix({...m,...o},was))},
   openc:b=>{const d=drafts.find(x=>x.k===b.dataset.k);if(!d)return;d.open=!(d.open||!d.correct);drawDrafts();$(d.k).querySelector('[data-a=openc]').focus({preventScroll:true})},
   orphans:()=>{for(const a of orphans())if(missed(a))drafts.push({k:'d'+Math.random().toString(36).slice(2),no:a.no,mine:a.mine,correct:a.correct,sec:a.sec,cat:'その他',sub:'その他',mix:'',open:true,on:true});keep();drawDrafts()},
-  readmore:()=>ctl?toast('いま別の処理をしています。'):readPhotos(), skiprest:async()=>{rest=[];const s=await sampleP;if(s&&!ctl){const my=ctl=new AbortController();await solveMissing(s,my);if(ctl===my){ctl=null;$('busy').hidden=true}keep()}drawDrafts()},
+  readmore:()=>ctl?toast('いま別の処理をしています。'):readPhotos(), skiprest:async()=>{rest=[];keep();const s=await sampleP;if(s&&!ctl){const my=ctl=new AbortController();await solveMissing(s,my);if(ctl===my){ctl=null;$('busy').hidden=true}keep()}drawDrafts()},
   mine:b=>{const d=drafts.find(x=>x.k===b.dataset.k);if(!d)return;d.mine=b.dataset.v;d.mineMe=true;d.on=auto(d);if(!d.correct)d.on=true;keep();drawDrafts();toast(d.on?'問'+d.no+'は間違いとして記録します':'問'+d.no+'は正解です')},
   wrong:b=>{const d=drafts.find(x=>x.k===b.dataset.k);if(!d)return;d.on=d.touched=true;keep();drawDrafts()},
   allright:()=>{const o=drafts.map(d=>({...d})),a=drafts.filter(d=>unread(d)&&d.correct);for(const d of a){d.mine=d.correct;d.mineMe=true}keep();drawDrafts();toast(a.length+'問を正解にしました','元に戻す',()=>{drafts=o;keep();drawDrafts()})},
@@ -743,7 +774,7 @@ const ACT={
   editm:b=>{const m=X.misses.find(x=>x.id===b.dataset.id);if(!m)return;go('record',1);let d=drafts.find(x=>x.id===m.id);if(!d){d={k:'d'+Math.random().toString(36).slice(2),id:m.id,no:m.no,mine:m.mine,correct:m.correct,cat:catOf(m.cat),sub:m.sub,mix:m.mix||'',key:m.key||'',was:m,sec:m.sec||0,open:true,on:true};drafts.unshift(d);keep();drawDrafts()}$(d.k).scrollIntoView({block:'center'})},
   del:b=>{const l=b.dataset.l,x=X[l].find(y=>y.id===b.dataset.id);if(!x)return;const{id,...data}=x;if(missId()===id)trail.length?location.hash=cameFrom():ACT.misses();write(list(l).doc(id),'delete').then(ok=>ok&&toast('削除しました','元に戻す',()=>write(list(l).doc(id),'set',data)))},
   editw:b=>{const w=X.words.find(x=>x.id===b.dataset.id);if(!w)return;$('dlg').dataset.id=w.id;$('d-en').textContent=w.en;for(const f of['ja','ex','exja','fam','col'])$('d-'+f).value=w[f]||'';$('dlg').showModal()},
-  enrich:()=>canSave()&&enrich(rawWords()).then(()=>{if(Q&&Q.i>=Q.items.length&&!$('v-quiz').hidden)drawResult()}), drill:()=>{Q=null;startDrill()}, make:()=>make(), advise:()=>analyze(), reanalyze:()=>analyze(), anaall:()=>analyze(true), lotana:b=>analyzeLot(b.dataset.id), lotmake:b=>make('lot:'+b.dataset.id,5), trend:b=>{const t=Q?.trs?.[b.dataset.id]||X.trends.find(x=>x.id===b.dataset.id);if(t)make('tr:'+t.id,size(t))}, trend5:b=>make('tr:'+b.dataset.id,5), again:()=>make(Q.what,Q.items.length), begin:()=>{Q.begun=true;newQ();drawQuiz();scrollTo(0,0)},
+  enrich:()=>canSave()&&enrich(rawWords()).then(()=>{if(Q&&Q.i>=Q.items.length&&!$('v-quiz').hidden)drawResult()}), drill:()=>{Q=null;startDrill()}, make:()=>make(), advise:()=>analyze(), reanalyze:()=>analyze(), jobgo:()=>runJob(), jobdrop:()=>{job=null;jobSave();draw()}, jobstop:()=>job?.ctl?.abort(), anaall:()=>analyze(true), lotana:b=>analyzeLot(b.dataset.id), lotmake:b=>make('lot:'+b.dataset.id,5), trend:b=>{const t=Q?.trs?.[b.dataset.id]||X.trends.find(x=>x.id===b.dataset.id);if(t)make('tr:'+t.id,size(t))}, trend5:b=>make('tr:'+b.dataset.id,5), again:()=>make(Q.what,Q.items.length), begin:()=>{Q.begun=true;newQ();drawQuiz();scrollTo(0,0)},
   open:b=>{const s=X.sets.find(x=>x.id===b.dataset.id);if(s)openSet(s)},
   review:b=>{const s=X.sets.find(x=>x.id===b.dataset.id);if(!s)return;D=null;Q={id:s.id,items:s.items,label:s.label||'',what:s.what||'auto',ans:[...s.ans],i:s.items.length,trs:{},pick:0};go('quiz',0,1);drawResult();scrollTo(0,0)},
   pick:b=>{const i=+b.dataset.i;if(D){D.q[D.i].pick=i;drawDrill()}else if(Q&&Q.pick==null){Q.ms=Date.now()-Q.t0;Q.pick=i;drawQuiz()}},
@@ -765,15 +796,15 @@ addEventListener('hashchange',()=>{show();if(hold){hold=false;return}if(trail.at
 const draw=()=>{if(!/^c-/.test(document.activeElement?.id||'')){drawHome();drawTrain()}drawHist();drawWords();drawItem();if(!$('same')&&sameSet())drawDrafts()};
 let pend=0;const later=()=>{if(!pend)pend=requestAnimationFrame(()=>{pend=0;draw()})};
 async function start(d){d=d||{};if(d.drafts){drafts=d.drafts;cands=d.cands||[];results=d.results||[]}if(d.typed)$('newwords').value=typed=d.typed;if(d.solved)$('sv-n').value=d.solved;if(d.talk){T0=d.talk;talks.set(T0.id,T0);drawTalk()}
-  draw();drawDrafts();show();
+  if(T0)drawTalk();draw();drawDrafts();show();
   const C=window.claude;if(!C?.use){sampleP=Promise.resolve(null);note('この画面では保存とAIが使えません。claude.aiでログインして開いてください。');return}
   sampleP=C.use('sample').catch(()=>null);restorePages();
   note('記録を読み込んでいます…');const slow=setTimeout(()=>note('記録の読み込みに時間がかかっています。つながると自動で表示します。'),10000);
   const[store,user]=await Promise.all([C.use('db'),C.use('user')]);const id=user&&await user.id();
   if(!store||!id){clearTimeout(slow);note('保存先を使えません。Claudeにログインして開いてください。');return}
-  db=store;uid=id;
+  db=store;uid=id;const back0={};
   const got=k=>{loaded[k]=1;if(Object.keys(loaded).length===5){clearTimeout(slow);note('')}},bad=()=>{clearTimeout(slow);note('記録との接続が切れました。ページを開き直してください。')};
-  for(const[k,n]of[['misses',1000],['words',1000],['sets',100],['solved',1000],['trends',100]])list(k).orderBy('at','desc').limit(n).onSnapshot(s=>{X[k]=s.docs.map(x=>({...x.data(),id:x.id}));if(!s.metadata.fromCache)got(k);later()},bad);
+  for(const[k,n]of[['misses',1000],['words',1000],['sets',100],['solved',1000],['trends',100]])list(k).orderBy('at','desc').limit(n).onSnapshot(s=>{X[k]=s.docs.map(x=>({...x.data(),id:x.id}));if(!s.metadata.fromCache)got(k);if(!back0[k]){back0[k]=1;if(k==='sets'&&location.hash==='#quiz'&&!Q&&!D){let id='';try{id=localStorage.getItem('quiz')}catch{}const o=X.sets.find(s=>s.id===id&&(s.ans||[]).length<s.items.length);if(o)openSet(o)}if(k==='misses'&&location.hash==='#chat'&&T0?.m)drawTalk()}later()},bad);
   own('settings').onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};later()}},()=>{});
   own('advice').onSnapshot(s=>{advice=s.exists?s.data():null;later()},()=>{})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({drafts,cands,results,typed,solved:$('sv-n').value,talk:T0&&{...T0,ctl:null}}));
