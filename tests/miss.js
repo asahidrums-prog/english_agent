@@ -18,7 +18,7 @@ A.doesNotMatch(await p.evaluate(()=>__prompts.at(-1)),/字以内|undefined|\$\{/
 // 1問のページ
 const row=p.locator('#hist a.li',{hasText:'leaving と is leaving'});await row.scrollIntoViewIfNeeded();await p.evaluate(()=>scrollTo(0,300));const y=await p.evaluate(()=>scrollY);await row.evaluate(e=>e.click());await p.waitForTimeout(80);
 A.equal(await p.textContent('#v-miss h1'),'leaving と is leaving');const t=await p.textContent('#v-miss');A.match(t,/11\/24 23:46の記録.*_____.*is leaving \(正解\).*leaving \(自分の答え\).*訳.*4番線.*正解の理由.*be 動詞/s);A.equal(await p.evaluate(()=>scrollY),0);await p.screenshot({path:S+'m-page.png',fullPage:true});
-await p.click('#v-miss .en [data-w=platform]');await p.waitForTimeout(60);A.ok(await p.evaluate(()=>__store['data/users/u1/lists/words/platform']));
+await p.click('#v-miss .en [data-w=platform]');await p.click('[data-a=addpick]');await p.waitForTimeout(60);A.ok(await p.evaluate(()=>__store['data/users/u1/lists/words/platform']));
 await p.click('#v-miss a:has-text("一覧に戻る")');await p.waitForTimeout(80);A.ok(y>0);A.ok(Math.abs(await p.evaluate(()=>scrollY)-y)<5);A.ok(await row.isVisible());
 // 問題文が無いページから、その問題を指定して入れる
 await p.locator('#hist a.li',{hasText:'関係代名詞'}).first().click();await p.waitForTimeout(80);A.match(await p.textContent('#v-miss'),/問題文はまだ/);await p.screenshot({path:S+'m-none.png'});await p.setInputFiles('#qphoto',pic);await p.waitForTimeout(250);A.equal(await p.textContent('#v-miss h1'),'which と who');

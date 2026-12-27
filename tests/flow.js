@@ -32,7 +32,7 @@ await p.click('nav a[href="#words"]');await p.click('#wtop [data-a=drill]');awai
 const solve=async ans=>{for(const a of ans){await p.locator('.ch button',{hasText:a==='x'?'w1':'right'}).click();await p.click(a==='f'?'[data-a=flag]':a==='u'?'[data-a=qunsure]':'[data-a=qnext]')}await p.waitForTimeout(80)};
 // 仮の傾向: 2問で確認。間違えるとはっきりした傾向になる
 await p.click('nav a[href="#home"]');await p.click('#v-home [data-a=trend]');await p.waitForSelector('[data-a=begin]');A.match(await p.textContent('#v-quiz'),/前後を見てから/);await p.screenshot({path:S+'e.png'});await p.click('[data-a=begin]');
-A.match(await p.textContent('#v-quiz'),/1\/2問/);await p.locator('.ch button',{hasText:'right'}).click();await p.click('.en [data-w=quarterly]');await p.waitForTimeout(100);await p.screenshot({path:S+'c.png',fullPage:true});await p.click('[data-a=qnext]');await solve(['x']);
+A.match(await p.textContent('#v-quiz'),/1\/2問/);await p.locator('.ch button',{hasText:'right'}).click();await p.click('.en [data-w=quarterly]');await p.click('[data-a=addpick]');await p.waitForTimeout(100);await p.screenshot({path:S+'c.png',fullPage:true});await p.click('[data-a=qnext]');await solve(['x']);
 T=await find('trends');A.deepEqual([T[0].state,T[0].streak,T[0].cleared],['sure',0,0]);A.match(await p.textContent('#v-quiz'),/あと4問続けて/);await p.screenshot({path:S+'f.png'});
 // 勘は数えず、4問連続でクリア
 await p.click('#v-quiz [data-a=trend]');await p.click('[data-a=begin]');await solve(['r','r','u','r','f']);T=await find('trends');A.equal(T[0].streak,3);
