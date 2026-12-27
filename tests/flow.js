@@ -39,7 +39,7 @@ await p.click('#v-quiz [data-a=trend]');await p.click('[data-a=begin]');await so
 await p.click('#v-quiz [data-a=trend]');await p.click('[data-a=begin]');await solve(['r','r','r','r','r']);T=await find('trends');A.ok(T[0].cleared);A.match(await p.textContent('#v-quiz h1'),/クリアしました/);
 await p.click('nav a[href="#home"]');A.doesNotMatch(await p.textContent('#v-home h1'),/形の似た語/);
 // 好きな内容で作る
-await p.click('nav a[href="#train"]');await p.selectOption('#c-what','cat:関係詞');await p.selectOption('#c-n','5');await p.click('#v-train [data-a=make]');await p.waitForSelector('.ch');A.match(await p.textContent('#v-quiz'),/1\/5問/);await p.click('nav a[href="#train"]');A.match(await p.textContent('#v-train'),/途中の問題/);await p.screenshot({path:S+'g.png',fullPage:true});
+await p.click('nav a[href="#train"]');await p.selectOption('#c-what','cat:関係詞');await p.selectOption('#c-n','5');await p.click('#v-train [data-a=make]');await p.waitForSelector('.ch');A.match(await p.textContent('#v-quiz'),/1\/5問/);await p.click('nav a[href="#train"]');A.match(await p.textContent('#v-train'),/まだ解いていない問題/);await p.screenshot({path:S+'g.png',fullPage:true});
 await p.click('nav a[href="#home"]');await p.evaluate(()=>window.__fail=1);await p.click('[data-a=advise]');await p.waitForSelector('[data-a=reanalyze]',{timeout:8000});A.match(await p.textContent('#v-home'),/分析が終わっていません.*upstream_error.*もう一度分析する/s);await p.evaluate(()=>{window.__fail=0;window.__once=1});await p.click('[data-a=reanalyze]');await p.waitForSelector('[data-a=reanalyze]',{state:'detached',timeout:8000});A.doesNotMatch(await p.textContent('#v-home'),/終わっていません/);
 // 裏の記録を消しても正答率は変わらない
 const bar=()=>p.locator('#v-home .chart').last().textContent(),b0=await bar();
