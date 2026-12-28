@@ -388,7 +388,7 @@ const rowsOf=s=>s.q||(s.rows||[]).map(x=>{const[sub,ok,sec]=x.split('|');return{
 // every question answered so far, right ones included: textbook, hand-entered mistakes, generated questions
 function allQs(){const out=[];for(const s of X.solved)rowsOf(s).forEach((r,i)=>out.push({...r,at:s.at,src:'テキスト',id:s.id,i,v:s.v||0}));
   for(const m of X.misses)if(!m.ocr)out.push({sub:m.sub,ok:m.unsure?.5:0,sec:m.sec||0,mix:m.mix,key:m.key,at:m.at,src:'手入力',id:m.id,i:0,v:0});
-  for(const a of answered())out.push({sub:a.sub,ok:a.pick===a.a?(a.unsure?.5:1):0,sec:Math.min(a.ms||0,180000)/1000,at:a.at,src:'練習',id:a.set,i:a.i,v:0});
+  for(const a of answered())out.push({sub:a.sub,ok:a.pick===a.a?(a.unsure?.5:1):0,sec:Math.min(a.ms||0,180000)/1000,mix:a.pick===a.a?'':a.c[a.pick]+' と '+a.c[a.a],key:a.pick===a.a?'':a.tip,at:a.at,src:'練習',id:a.set,i:a.i,v:0});
   return out.sort((a,b)=>b.at-a.at)}
 function group(qs,f){const o={};for(const q of qs){const k=f(q);if(!k)continue;const g=o[k]??={k,n:0,ng:0,s:0,sn:0};g.n++;if(q.ok===0)g.ng++;if(q.sec){g.s+=q.sec;g.sn++}}
   return Object.values(o).map(g=>({...g,acc:1-g.ng/g.n,avg:g.sn?Math.round(g.s/g.sn):0}))}
